@@ -192,7 +192,7 @@ can specify different patterns, for example `[0b1100,0b1000,0b1001,0b0001,0b0011
  */
 JsVar *jswrap_stepper_constructor(JsVar *options) {
   if (!jsvIsObject(options)) {
-    jsExceptionHere(JSET_ERROR, "Expecting options to be an Object, not %t", options);
+    jsExceptionExpecting(JSET_TYPEERROR, "Object", options);
     return 0;
   }
 
@@ -291,7 +291,7 @@ JsVar *jswrap_stepper_moveTo(JsVar *stepper, int position, JsVar *options) {
     JsVarFloat t = jsvObjectGetFloatChild(options, "freq");
     if (isfinite(t)) freq = t;
   } else if (!jsvIsUndefined(options)) {
-    jsExceptionHere(JSET_ERROR, "Expecting options to be undefined or an Object, not %t", options);
+    jsExceptionExpecting(JSET_TYPEERROR, "Object", options);
   }
   if (freq<0.001) {
     jsExceptionHere(JSET_ERROR, "Frequency must be above 0.001Hz");
@@ -348,6 +348,14 @@ JsVar *jswrap_stepper_moveTo(JsVar *stepper, int position, JsVar *options) {
 Stop a stepper motor that is currently running.
 
 You can specify `.stop({turnOff:true})` to force the stepper motor to turn off.
+
+```
+var s = new Stepper({pins:[D1,D0,D2,D3], freq:200});
+s.moveTo(1000);
+setTimeout(function() {
+  s.stop({turnOff:true}); // stop early, and turn the motor off
+}, 1000);
+```
  */
 void jswrap_stepper_stop(JsVar *stepper, JsVar *options) {
   bool running = jsvObjectGetBoolChild(stepper, "running");
@@ -388,6 +396,13 @@ void jswrap_stepper_stop(JsVar *stepper, JsVar *options) {
   "return" : ["int","The current position of the stepper motor in steps"]
 }
 Get the current position of the stepper motor in steps
+
+```
+var s = new Stepper({pins:[D1,D0,D2,D3], freq:200});
+setWatch(function() {
+  s.moveTo(s.getPosition()+100); // move 100 steps on each button press
+}, BTN, {repeat:true, edge:"rising", debounce:50});
+```
 */
 int jswrap_stepper_getPosition(JsVar *stepper) {
   return jsvObjectGetIntegerChild(stepper, "pos");

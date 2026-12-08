@@ -30,7 +30,7 @@
             Add Date.getUTC* methods (on all but the most flash-constrained devices - adds 300b)
             Add Graphics.setOffset (to allow subsequent draw operations to be shifted) (fix #2111)
             ESP32: Fix connected/disconnected events that were fired even for central bluetooth connections
-            BLE: switch to our own code for creating advertisement packets (shared across all platforms). 
+            BLE: switch to our own code for creating advertisement packets (shared across all platforms).
             BLE: Allow `NRF.getAdvertisingData({},{name:"foo"})` to force a name for a specific advertising packet
             BLE: Remove deprecated NRF.setLowPowerConnection (NRF.setConnectionInterval is better)
             ESP32: Remove 4092b limit on hardware SPI sends
@@ -63,6 +63,26 @@
             BLE: Fix setAdvertising regression when given a hard-coded array of bytes to advertise
             Serial: Fix issue where calling Serial.unsetup() with bytes still waiting to send could leave them in the output buffer (fix #2782)
             ESP32: Retire IDF3 and IDF4 builds and move all builds to IDF5
+            nRF52: If FDS init fails, erase the bond pages and retry properly (pairing never completed with corrupt bond pages)
+            Don't wait for space in the output buffer when printing from an IRQ (2v28 regression, reset Bangle.js 2 during AGPS upload)
+            Store all built-in function names in one big string, and have all symbol tables reference that one String. Saves ~500b flash
+            Graphics: fix divide errors on corrupt fonts/images, and issue with inbuild palette on some images. Found by @OvOhao (fix #2801, fix #2802, fix #2803)
+            Fixed Math.wrap for negative numbers
+            Ensure HTTP server returns correct error messages for basic error codes (eg 404) 
+            Fix occasional error if `E.defrag()` is called in code caused by not locking while lexing strings
+            Fix 1e21 rendering as 10e+20
+            JSON.stringify(undefined) now returns undefined as per spec
+            Ensure `parseFloat("e")==NaN`
+            Fix `jsvIteratorSetValue` typo that made array writes substantially slower
+            Improve Array.fill speed on typed arrays (by not rewinding after each write)
+            ESP32: 3x JS Speed Improvement by marking 'hot' functions so they stay in IRAM
+            Parser: Flatten expression parsing (fewer nested calls per operand), smaller stack frames for binary expressions/factors/objects/FOR loops - 8-47% less stack per nesting level, slightly faster
+            Parser: Prefix unary operators no longer recurse for each operator (fix stack overflow crash with very long chains like `- - - - 1`)
+            Parser: Faster integer ++/-- (no temporary allocations), fix double block end on FOR loop syntax error, and use-after-free in `for(a in b)` error message
+            String.split: Improve speed on larger strings using Iterators
+            JSON: Add recursion check to stop potential stack overflow on heavily nested input JSON (fix #2808)
+            BLE: Make advertising parsing safer when parsing malformed data (fix #2813)
+            Bangle.js2: Fix potential instability if HRM provides bad data (or I2C read fails) (fix #2814)
 
      2v29 : Array.sort: fix issue where *some* sorts of 10+ items could cause the array not to be GC'd
             Bangle.js: Updated built-in Layout.js with some minor fixes
@@ -2746,7 +2766,7 @@
             Fix recent changeInterval regression
             Making CC3000 recover properly in the case of repeated HTTP GET
             Add alternate function remapping for Serial and improve Serial.setup error reporting, fix #241
-            Added preliminary WIZnet W5500 support (see http://www.espruino.com/WIZnet)
+            Added preliminary WIZnet W5500 support (see https://www.espruino.com/WIZnet)
             Alt Enter (27 + 10) now always inserts a newline: (eg. for `if (X) \n Y`)
             Fix digitalPulse with not a number
             Make digitalPulse(... 0) wait until the last pulse is complete

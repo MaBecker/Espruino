@@ -61,7 +61,7 @@ JoltDriverMode driverMode[DRIVERCOUNT];
   "class" : "Jolt",
   "ifdef" : "JOLTJS"
 }
-Class containing utility functions for the [Jolt.js Smart Bluetooth driver](http://www.espruino.com/Jolt.js)
+Class containing utility functions for the [Jolt.js Smart Bluetooth driver](https://www.espruino.com/Jolt.js)
 */
 
 void setJoltProperty(const char *name, JsVar* prop) {
@@ -290,7 +290,7 @@ turn the driver on with a high output, `H0.reset()` will pull the output to GND 
 turn the motor driver off.
 * `true` / `"output"` - **[recommended]** driver is set to "Independent bridge" mode. All 4 outputs in the bank are enabled
 * `"motor"` - driver is set to "4 pin interface" mode where pins are paired up (H0+H1, H2+H3, etc). If both
-in a pair are 0 the output is open circuit (motor coast), if both are 1 both otputs are 0 (motor brake), and
+in a pair are 0 the output is open circuit (motor coast), if both are 1 both outputs are 0 (motor brake), and
 if both are different, those values are on the output:
 
 `output`/`auto` mode:
@@ -311,7 +311,14 @@ if both are different, those values are on the output:
 | 1  | 0  | High  | Low   |
 | 1  | 1  | Low   | Low   |
 
-
+```
+Jolt.setDriverMode(0, true); // turn on the driver for H0..H3
+H0.set(); // drive H0 high (H1..H3 left at previous values)
+setTimeout(function() {
+  H0.reset();
+  Jolt.setDriverMode(0, false); // turn the driver off again
+}, 1000);
+```
 */
 
 void jswrap_jolt_setDriverMode(int driver, JsVar *mode) {
@@ -414,6 +421,10 @@ green is a pass.
 
 If the self test fails, it'll set the Jolt.js Bluetooth advertising name to
 `Jolt.js !ERR` where ERR is a 3 letter error code.
+
+```
+Jolt.selfTest() // returns true if everything is ok (nothing must be connected)
+```
 */
 bool _jswrap_jolt_selfTest(bool advertisePassOrFail) {
   unsigned int timeout;

@@ -254,11 +254,11 @@ int jshGetSerialNumber(unsigned char *data, int maxChars) {
   return 6;
 }
 
-void jshInterruptOff() {
+IRAM_ATTR void jshInterruptOff() {
   //taskDISABLE_INTERRUPTS();
 }
 
-void jshInterruptOn()  {
+IRAM_ATTR void jshInterruptOn()  {
   //taskENABLE_INTERRUPTS();
 }
 
@@ -848,9 +848,7 @@ JsVar *jshFlashGetFree() {
   if (!jsFreeFlash) return 0;
   // Space reserved here in the parition table -  using sub type 0x40
   // This should be read from the partition table
-  addFlashArea(jsFreeFlash, 0xE000, 0x2000);
   addFlashArea(jsFreeFlash, 0x310000, 0x10000);
-  addFlashArea(jsFreeFlash, 0x360000, 0xA0000);
   return jsFreeFlash;
 }
 
@@ -866,7 +864,7 @@ size_t jshFlashGetMemMapAddress(size_t ptr) {
   // romdata_storage is memory mapped address from the js_code partition in rom - targets/esp32/main.c
   extern char* romdata_storage;
   if (romdata_storage==0) {
-    jsError("Couldn't find 'storage' partition - update with partition_espruino.bin\n");
+    jsError("Couldn't find 'storage' partition - update with partition-table.bin\n");
     return 0;
   }
   // Flash memory access is offset to 0, so remove starting location as already accounted for

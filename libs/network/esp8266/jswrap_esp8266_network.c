@@ -13,7 +13,7 @@
  * Contains ESP8266 and Wifi library specific functions.
  *
  * FOR DESCRIPTIONS OF THE WIFI FUNCTIONS IN THIS FILE, SEE
- * libs/network/jswrap_wifi.c (or http://www.espruino.com/Reference#Wifi)
+ * libs/network/jswrap_wifi.c (or https://www.espruino.com/Reference#Wifi)
  *
  * IMPORTANT: the functions in this file have tests in ./tests/wifi-test-mode.js
  * please maintain these tests if you make functional changes!
@@ -81,12 +81,8 @@ static void startMDNS(char *hostname);
 static void stopMDNS();
 
 // Some common error handling
-
-FLASH_STR(expect_cb, "Expecting callback function but got %v");
-#define EXPECT_CB_EXCEPTION(jsCB) jsExceptionHere_flash(JSET_ERROR, expect_cb, jsCB)
-
-FLASH_STR(expect_opt, "Expecting options object but got %t");
-#define EXPECT_OPT_EXCEPTION(jsOPT) jsExceptionHere_flash(JSET_ERROR, expect_opt, jsOPT)
+#define EXPECT_CB_EXCEPTION(jsCB)   jsExceptionExpecting(JSET_ERROR, "Function", jsCB)
+#define EXPECT_OPT_EXCEPTION(jsOPT) jsExceptionExpecting(JSET_ERROR, "Object", jsOPT)
 
 // #NOTE: For callback functions, be sure and unlock them in the `kill` handler.
 
@@ -239,7 +235,7 @@ void jswrap_wifi_disconnect(JsVar *jsCallback) {
   DBGV("> Wifi.disconnect\n");
 
   // Free any existing callback, then register new callback
-  if (g_jsDisconnectCallback != NULL) jsvUnLock(g_jsDisconnectCallback);
+  jsvUnLock(g_jsDisconnectCallback);
   g_jsDisconnectCallback = NULL;
   if (jsCallback != NULL && !jsvIsUndefined(jsCallback) && !jsvIsFunction(jsCallback)) {
     EXPECT_CB_EXCEPTION(jsCallback);
@@ -312,9 +308,7 @@ void jswrap_wifi_connect(
   }
 
   // Check callback
-  if (g_jsGotIpCallback != NULL) {
-    jsvUnLock(g_jsGotIpCallback);
-  }
+  jsvUnLock(g_jsGotIpCallback);
   g_jsGotIpCallback = NULL;
   if (jsCallback != NULL && !jsvIsUndefined(jsCallback) && !jsvIsFunction(jsCallback)) {
     EXPECT_CB_EXCEPTION(jsCallback);
@@ -322,14 +316,14 @@ void jswrap_wifi_connect(
   }
 
   // Clear disconnect callback to prevent disconnection from disabling station mode
-  if (g_jsDisconnectCallback != NULL) jsvUnLock(g_jsDisconnectCallback);
+  jsvUnLock(g_jsDisconnectCallback);
   g_jsDisconnectCallback = NULL;
   g_disconnecting = false; // we're gonna be connecting...
 
   // Check for jsOptions
   if (jsOptions != NULL) {
     if (!jsvIsObject(jsOptions)) {
-      jsExceptionHere(JSET_ERROR, "Expecting Object, got %t", jsOptions);
+      jsExceptionExpecting(JSET_ERROR, "Object", jsOptions);
       return;
     } else {
 
@@ -339,7 +333,7 @@ void jswrap_wifi_connect(
 
       JsVar *jsPassword = jsvObjectGetChildIfExists(jsOptions, "password");
       if (jsPassword != NULL && !jsvIsString(jsPassword)) {
-        jsExceptionHere(JSET_ERROR, "Expecting options.password to be a string but got %t", jsPassword);
+        jsExceptionExpecting(JSET_TYPEERROR, "password String", jsPassword);
         jsvUnLock(jsPassword);
         return;
       }
@@ -381,7 +375,7 @@ void jswrap_wifi_connect(
           DBGV("channel %d\n", channel);
           wifi_set_channel(channel);
         } else  {
-          jsExceptionHere(JSET_ERROR, "Expecting options.channel to be a integer between 0 and  14, but got %t", jsChannel);
+          jsExceptionExpecting(JSET_TYPEERROR, "channel 0..14", jsChannel);
           jsvUnLock(jsChannel);
           return;
         }
@@ -663,18 +657,12 @@ JsVar *jswrap_wifi_getStatus(JsVar *jsCallback) {
   if (conn < 0) conn = 0;
 
   JsVar *jsWiFiStatus = jsvNewObject();
-  jsvObjectSetChildAndUnLock(jsWiFiStatus, "mode",
-    jsvNewFromString(wifiMode[opMode]));
-  jsvObjectSetChildAndUnLock(jsWiFiStatus, "station",
-    jsvNewFromString((opMode&STATION_MODE) ? wifiConn[conn] : "off"));
-  jsvObjectSetChildAndUnLock(jsWiFiStatus, "ap",
-    jsvNewFromString((opMode & SOFTAP_MODE) ? "enabled" : "disabled"));
-  jsvObjectSetChildAndUnLock(jsWiFiStatus, "phy",
-    jsvNewFromString(wifiPhy[phy]));
-  jsvObjectSetChildAndUnLock(jsWiFiStatus, "powersave",
-    jsvNewFromString(sleep == NONE_SLEEP_T ? "none" : "ps-poll"));
-  jsvObjectSetChildAndUnLock(jsWiFiStatus, "savedMode",
-    jsvNewFromString(wifiMode[savedMode]));
+  jsvObjectSetStringChild(jsWiFiStatus, "mode", wifiMode[opMode]);
+  jsvObjectSetStringChild(jsWiFiStatus, "station", (opMode&STATION_MODE) ? wifiConn[conn] : "off");
+  jsvObjectSetStringChild(jsWiFiStatus, "ap", (opMode & SOFTAP_MODE) ? "enabled" : "disabled");
+  jsvObjectSetStringChild(jsWiFiStatus, "phy", wifiPhy[phy]);
+  jsvObjectSetStringChild(jsWiFiStatus, "powersave", sleep == NONE_SLEEP_T ? "none" : "ps-poll");
+  jsvObjectSetStringChild(jsWiFiStatus, "savedMode", wifiMode[savedMode]);
 
   // Schedule callback if a function was provided
   if (jsvIsFunction(jsCallback)) {
@@ -713,7 +701,7 @@ void jswrap_wifi_setConfig(JsVar *jsSettings) {
       return;
     }
   }
-  if (jsPhy != NULL) jsvUnLock(jsPhy);
+  jsvUnLock(jsPhy);
 
   // powersave setting
   JsVar *jsPowerSave = jsvObjectGetChildIfExists(jsSettings, "powersave");
@@ -728,7 +716,7 @@ void jswrap_wifi_setConfig(JsVar *jsSettings) {
       return;
     }
   }
-  if (jsPowerSave != NULL) jsvUnLock(jsPowerSave);
+  jsvUnLock(jsPowerSave);
 
   DBGV("< Wifi.setConfig\n");
 }
@@ -798,8 +786,7 @@ JsVar *jswrap_wifi_getAPDetails(JsVar *jsCallback) {
 
   JsVar *jsDetails = jsvNewObject();
 
-  jsvObjectSetChildAndUnLock(jsDetails, "status",
-    jsvNewFromString(opMode & SOFTAP_MODE ? "enabled" : "disabled"));
+  jsvObjectSetStringChild(jsDetails, "status", opMode & SOFTAP_MODE ? "enabled" : "disabled");
 
   struct softap_config config;
   wifi_softap_get_config(&config);
@@ -830,8 +817,7 @@ JsVar *jswrap_wifi_getAPDetails(JsVar *jsCallback) {
         station->bssid[0], station->bssid[1], station->bssid[2],
         station->bssid[3], station->bssid[4], station->bssid[5]);
       jsvObjectSetStringChild(jsSta, "mac", macAddrString);
-      jsvArrayPush(jsArray, jsSta);
-      jsvUnLock(jsSta);
+      jsvArrayPushAndUnLock(jsArray, jsSta);
       station = STAILQ_NEXT(station, next);
     }
     wifi_softap_free_station_info();
@@ -906,17 +892,14 @@ void jswrap_wifi_restore(void) {
 
   JsVar *v;
   v = jsvObjectGetChildIfExists(o,"mode");
-  savedMode = jsvGetInteger(v);
-  jsvUnLock(v);
+  savedMode = jsvGetIntegerAndUnLock(v);
   wifi_set_opmode_current(savedMode);
 
   v = jsvObjectGetChildIfExists(o,"phyMode");
-  wifi_set_phy_mode(jsvGetInteger(v));
-  jsvUnLock(v);
+  wifi_set_phy_mode(jsvGetIntegerAndUnLock(v));
 
   v = jsvObjectGetChildIfExists(o,"sleepType");
-  wifi_set_sleep_type(jsvGetInteger(v));
-  jsvUnLock(v);
+  wifi_set_sleep_type(jsvGetIntegerAndUnLock(v));
 
   if (savedMode & SOFTAP_MODE) {
 
@@ -924,12 +907,10 @@ void jswrap_wifi_restore(void) {
     os_memset(&ap_config, 0, sizeof(ap_config));
 
     v = jsvObjectGetChildIfExists(o,"authmodeAP");
-    ap_config.authmode =jsvGetInteger(v);
-    jsvUnLock(v);
+    ap_config.authmode =jsvGetIntegerAndUnLock(v);
 
     v = jsvObjectGetChildIfExists(o,"hiddenAP");
-    ap_config.ssid_hidden = jsvGetInteger(v);
-    jsvUnLock(v);
+    ap_config.ssid_hidden = jsvGetIntegerAndUnLock(v);
 
     v = jsvObjectGetChildIfExists(o,"ssidAP");
     jsvGetString(v, (char *)ap_config.ssid, sizeof(ap_config.ssid));
@@ -942,8 +923,7 @@ void jswrap_wifi_restore(void) {
     jsvUnLock(v);
 
     v = jsvObjectGetChildIfExists(o,"channelAP");
-    ap_config.channel = jsvGetInteger(v);
-    jsvUnLock(v);
+    ap_config.channel = jsvGetIntegerAndUnLock(v);
 
     ap_config.max_connection = 4;
     ap_config.beacon_interval = 100;
@@ -1087,7 +1067,7 @@ void jswrap_wifi_getHostByName(
     return;
   }
   // Save the callback unlocking an old callback if needed.
-  if (g_jsHostByNameCallback != NULL) jsvUnLock(g_jsHostByNameCallback);
+  jsvUnLock(g_jsHostByNameCallback);
   g_jsHostByNameCallback = jsCallback;
   jsvLockAgainSafe(g_jsHostByNameCallback);
 
@@ -1280,7 +1260,7 @@ void jswrap_ESP8266_wifi_soft_init() {
 }
 **DEPRECATED** - please use `Wifi.ping` instead.
 
-Perform a network ping request. The parameter can be either a String or a
+Perform a network ping request. The parameter can be either a `String` or a
 numeric IP address.
 */
 void jswrap_wifi_ping(
@@ -1304,17 +1284,13 @@ void jswrap_wifi_ping(
   }
 
   if (jsvIsUndefined(pingCallback) || jsvIsNull(pingCallback)) {
-    if (g_jsPingCallback != NULL) {
-      jsvUnLock(g_jsPingCallback);
-    }
+    jsvUnLock(g_jsPingCallback);
     g_jsPingCallback = NULL;
   } else if (!jsvIsFunction(pingCallback)) {
       jsExceptionHere(JSET_ERROR, "Callback is not a function");
     return;
   } else {
-    if (g_jsPingCallback != NULL) {
-      jsvUnLock(g_jsPingCallback);
-    }
+    jsvUnLock(g_jsPingCallback);
     g_jsPingCallback = pingCallback;
     jsvLockAgainSafe(g_jsPingCallback);
   }
@@ -1517,8 +1493,7 @@ static void scanCB(void *arg, STATUS status) {
     jsvObjectSetStringChild(jsCurrentAccessPoint, "mac", macAddrString);
 
     // Add the new record to the array
-    jsvArrayPush(jsAccessPointArray, jsCurrentAccessPoint);
-    jsvUnLock(jsCurrentAccessPoint);
+    jsvArrayPushAndUnLock(jsAccessPointArray, jsCurrentAccessPoint);
     count++;
 
     DBGV(" - ssid: %s\n", bssInfo->ssid);
@@ -1603,8 +1578,7 @@ static void wifiEventHandler(System_Event_t *evt) {
     os_sprintf(macAddrString, macFmt, mac[0], mac[1], mac[2], mac[3], mac[4], mac[5]);
     jsvObjectSetStringChild(jsDetails, "mac", macAddrString);
     // channel
-    jsvObjectSetChildAndUnLock(jsDetails, "channel",
-        jsvNewFromInteger(evt->event_info.connected.channel));
+    jsvObjectSetIntChild(jsDetails, "channel", evt->event_info.connected.channel);
     sendWifiEvent(evt->event, jsDetails);
     break;
 
@@ -1670,10 +1644,8 @@ static void wifiEventHandler(System_Event_t *evt) {
       wifiAuth[evt->event_info.auth_change.old_mode],
       wifiAuth[evt->event_info.auth_change.new_mode]);
 
-    jsvObjectSetChildAndUnLock(jsDetails, "oldMode",
-      jsvNewFromString(wifiAuth[evt->event_info.auth_change.old_mode]));
-    jsvObjectSetChildAndUnLock(jsDetails, "newMode",
-      jsvNewFromString(wifiAuth[evt->event_info.auth_change.new_mode]));
+    jsvObjectSetStringChild(jsDetails, "oldMode", wifiAuth[evt->event_info.auth_change.old_mode]);
+    jsvObjectSetStringChild(jsDetails, "newMode", wifiAuth[evt->event_info.auth_change.new_mode]);
     sendWifiEvent(evt->event, jsDetails);
     break;
 

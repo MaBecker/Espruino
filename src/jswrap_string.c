@@ -46,6 +46,11 @@ them.
   ]
 }
 Create a new String
+
+```
+String(42) // returns "42"
+String([1,2]) // returns "1,2"
+```
  */
 JsVar *jswrap_string_constructor(JsVar *args) {
   if (jsvGetArrayLength(args)==0)
@@ -61,6 +66,10 @@ JsVar *jswrap_string_constructor(JsVar *args) {
   "return" : ["JsVar","The value of the string"]
 }
 Find the length of the string
+
+```
+"Hello".length // returns 5
+```
  */
 
 /*JSON{
@@ -74,6 +83,10 @@ Find the length of the string
   "return" : ["JsVar","The character"]
 }
 Return the character(s) represented by the given character code(s).
+
+```
+String.fromCharCode(72, 105) // returns "Hi"
+```
  */
 JsVar *jswrap_string_fromCharCode(JsVar *arr) {
   assert(jsvIsArray(arr));
@@ -113,6 +126,10 @@ int _jswrap_string_charCodeAt(JsVar *parent, JsVarInt idx) {
   "return" : ["JsVar","The character in the string"]
 }
 Return a single character at the given position in the String.
+
+```
+"Hello".charAt(1) // returns "e"
+```
  */
 // charAt but returns undefined for out of range
 JsVar *jswrap_string_charAt_undefined(JsVar *parent, JsVarInt idx) {
@@ -148,6 +165,10 @@ JsVar *jswrap_string_charAt(JsVar *parent, JsVarInt idx) {
 }
 Return the integer value of a single character at the given position in the
 String.
+
+```
+"Hello".charCodeAt(1) // returns 101
+```
 */
 JsVar *jswrap_string_charCodeAt(JsVar *parent, JsVarInt idx) {
   int uChar = _jswrap_string_charCodeAt(parent, idx);
@@ -168,6 +189,11 @@ JsVar *jswrap_string_charCodeAt(JsVar *parent, JsVarInt idx) {
   "return" : ["int32","The index of the string, or -1 if not found"]
 }
 Return the index of substring in this string, or -1 if not found
+
+```
+"Hello".indexOf("l") // returns 2
+"Hello".indexOf("z") // returns -1
+```
  */
 /*JSON{
   "type" : "method",
@@ -181,6 +207,10 @@ Return the index of substring in this string, or -1 if not found
   "return" : ["int32","The index of the string, or -1 if not found"]
 }
 Return the last index of substring in this string, or -1 if not found
+
+```
+"Hello".lastIndexOf("l") // returns 3
+```
  */
 int jswrap_string_indexOf(JsVar *parent, JsVar *substring, JsVar *fromIndex, bool lastIndexOf) {
   if (!jsvIsString(parent)) return 0;
@@ -274,7 +304,7 @@ Returns `null` if no match, or:
  ]
 ```
 
-'Global' RegExp matches just return an array of matches (with no indices):
+'Global' `RegExp` matches just return an array of matches (with no indices):
 
 ```
 "abcdefabcdef".match(/bcd/g) = [
@@ -454,6 +484,11 @@ static JsVar *_jswrap_string_replace(JsVar *parent, JsVar *subStr, JsVar *newSub
 }
 Search and replace ONE occurrence of `subStr` with `newSubStr` and return the
 result. This doesn't alter the original string.
+
+```
+"a-b-c".replace("-", "+") // returns "a+b-c"
+"a-b-c".replace(/-/g, "+") // returns "a+b+c"
+```
  */
 JsVar *jswrap_string_replace(JsVar *parent, JsVar *subStr, JsVar *newSubStr) {
   return _jswrap_string_replace(parent, subStr, newSubStr, false);
@@ -472,6 +507,10 @@ JsVar *jswrap_string_replace(JsVar *parent, JsVar *subStr, JsVar *newSubStr) {
 }
 Search and replace ALL occurrences of `subStr` with `newSubStr` and return the
 result. This doesn't alter the original string.
+
+```
+"a-b-c".replaceAll("-", "+") // returns "a+b+c"
+```
  */
 JsVar *jswrap_string_replaceAll(JsVar *parent, JsVar *subStr, JsVar *newSubStr) {
   return _jswrap_string_replace(parent, subStr, newSubStr, true);
@@ -487,7 +526,11 @@ JsVar *jswrap_string_replaceAll(JsVar *parent, JsVar *subStr, JsVar *newSubStr) 
     ["end","JsVar","[optional] The end character index (exclusive)"]
   ],
   "return" : ["JsVar","The part of this string between start and end"]
-}*/
+}
+```
+"Hello".substring(1, 3) // returns "el"
+```
+*/
 JsVar *jswrap_string_substring(JsVar *parent, JsVarInt pStart, JsVar *vEnd) {
   JsVarInt pEnd = jsvIsUndefined(vEnd) ? JSVAPPENDSTRINGVAR_MAXLENGTH : (int)jsvGetInteger(vEnd);
   if (pStart<0) pStart=0;
@@ -510,7 +553,11 @@ JsVar *jswrap_string_substring(JsVar *parent, JsVarInt pStart, JsVar *vEnd) {
     ["len","JsVar","[optional] The number of characters"]
   ],
   "return" : ["JsVar","Part of this string from start for len characters"]
-}*/
+}
+```
+"Hello".substr(1, 3) // returns "ell"
+```
+*/
 JsVar *jswrap_string_substr(JsVar *parent, JsVarInt pStart, JsVar *vLen) {
   JsVarInt pLen = jsvIsUndefined(vLen) ? JSVAPPENDSTRINGVAR_MAXLENGTH : (int)jsvGetInteger(vLen);
   if (pLen<0) pLen = 0;
@@ -529,7 +576,12 @@ JsVar *jswrap_string_substr(JsVar *parent, JsVarInt pStart, JsVar *vLen) {
     ["end","JsVar","[optional] The end character index, if negative it is from the end of the string, and if omitted it is the end of the string"]
   ],
   "return" : ["JsVar","Part of this string from start for len characters"]
-}*/
+}
+```
+"Hello".slice(1, 3) // returns "el"
+"Hello".slice(-3) // returns "llo"
+```
+*/
 JsVar *jswrap_string_slice(JsVar *parent, JsVarInt pStart, JsVar *vEnd) {
   JsVarInt pEnd = jsvIsUndefined(vEnd) ? JSVAPPENDSTRINGVAR_MAXLENGTH : (int)jsvGetInteger(vEnd);
   if (pStart<0) pStart += (JsVarInt)jsvGetStringLength(parent);
@@ -599,26 +651,36 @@ JsVar *jswrap_string_split(JsVar *parent, JsVar *split) {
 #endif
 
   split = jsvAsString(split);
-
-  int idx, last = 0;
-  int splitlen = jsvIsUndefined(split) ? 0 : (int)jsvGetStringLength(split);
-  int l = (int)jsvGetStringLength(parent) + 1 - splitlen;
-
-  for (idx=0;idx<=l;idx++) {
-    if (splitlen==0 && idx==0) continue; // special case for where split string is ""
-    if (idx==l || splitlen==0 || jsvCompareString(parent, split, (size_t)idx, 0, false, true)==0) {
-      if (idx==l) {
-        idx=l+splitlen; // if the last element, do to the end of the string
-        if (splitlen==0) break;
+  int splitlen = (int)jsvGetStringLength(split);
+  /* Go through the string once with one iterator (rather than searching from the start
+   * at each character), comparing a copy of it with 'split'. Positions are byte indices. */
+  size_t last = 0;
+  JsvStringIterator it;
+  jsvStringIteratorNewUTF8(&it, parent, 0);
+  while (jsvStringIteratorHasChar(&it)) {
+    size_t idx = jsvStringIteratorGetIndex(&it);
+    bool match;
+    if (splitlen) {
+      JsvStringIterator itclone;
+      jsvStringIteratorClone(&itclone, &it);
+      match = jsvCompareStringIt(&itclone, split, 0, false, true)==0;
+      jsvStringIteratorFree(&itclone);
+    } else match = idx>0; // split("") splits before every character but the first
+    if (match) { // add the part before the match
+      jsvArrayPushAndUnLock(array, jsvNewFromStringVar(parent, last, idx-last));
+      last = idx;
+      if (splitlen) { // skip over 'split'
+        for (int i=0;i<splitlen;i++) jsvStringIteratorNextUTF8(&it);
+        last = jsvStringIteratorGetIndex(&it);
+        continue;
       }
-
-      JsVar *part = jsvNewFromStringVar(parent, (size_t)jsvConvertFromUTF8Index(parent, last), (size_t)(jsvConvertFromUTF8Index(parent, idx)-jsvConvertFromUTF8Index(parent, last)));
-      if (!part) break; // out of memory
-      jsvArrayPush(array, part);
-      jsvUnLock(part);
-      last = idx+splitlen;
     }
+    jsvStringIteratorNextUTF8(&it);
   }
+  size_t idx = jsvStringIteratorGetIndex(&it);
+  jsvStringIteratorFree(&it);
+  if (splitlen || last<idx) // add the rest (unless it's split("") and there's nothing left)
+    jsvArrayPushAndUnLock(array, jsvNewFromStringVar(parent, last, idx-last));
   jsvUnLock(split);
   return array;
 }
@@ -632,7 +694,11 @@ JsVar *jswrap_string_split(JsVar *parent, JsVar *split) {
 
   ],
   "return" : ["JsVar","The lowercase version of this string"]
-}*/
+}
+```
+"Hello".toLowerCase() // returns "hello"
+```
+*/
 /*JSON{
   "type" : "method",
   "class" : "String",
@@ -642,7 +708,11 @@ JsVar *jswrap_string_split(JsVar *parent, JsVar *split) {
 
   ],
   "return" : ["JsVar","The uppercase version of this string"]
-}*/
+}
+```
+"Hello".toUpperCase() // returns "HELLO"
+```
+*/
 JsVar *jswrap_string_toUpperLowerCase(JsVar *parent, bool upper) {
   JsVar *res = jsvNewFromEmptyString();
   if (!res) return 0; // out of memory
@@ -762,6 +832,10 @@ JsVar *jswrap_string_removeAccents(JsVar *parent) {
 }
 Return a new string with any whitespace (tabs, space, form feed, newline,
 carriage return, etc) removed from the beginning and end.
+
+```
+"  Hello  ".trim() // returns "Hello"
+```
  */
 JsVar *jswrap_string_trim(JsVar *parent) {
   JsVar *s = jsvAsString(parent);
@@ -802,6 +876,10 @@ JsVar *jswrap_string_trim(JsVar *parent) {
 }
 Append all arguments to this `String` and return the result. Does not modify the
 original `String`.
+
+```
+"Hello".concat(" ", "World") // returns "Hello World"
+```
 */
 JsVar *jswrap_string_concat(JsVar *parent, JsVar *args) {
   if (!jsvIsString(parent)) return 0;
@@ -825,6 +903,9 @@ JsVar *jswrap_string_concat(JsVar *parent, JsVar *args) {
   ],
   "return" : ["bool","`true` if the given characters are found at the beginning of the string, otherwise, `false`."]
 }
+```
+"Hello".startsWith("He") // returns true
+```
 */
 bool jswrap_string_startsWith(JsVar *parent, JsVar *search, int position) {
   if (!jsvIsString(parent)) return false;
@@ -849,6 +930,9 @@ bool jswrap_string_startsWith(JsVar *parent, JsVar *search, int position) {
   ],
   "return" : ["bool","`true` if the given characters are found at the end of the string, otherwise, `false`."]
 }
+```
+"Hello".endsWith("lo") // returns true
+```
 */
 bool jswrap_string_endsWith(JsVar *parent, JsVar *search, JsVar *length) {
   if (!jsvIsString(parent)) return false;
@@ -875,6 +959,9 @@ bool jswrap_string_endsWith(JsVar *parent, JsVar *search, JsVar *length) {
   ],
   "return" : ["bool","`true` if the given characters are in the string, otherwise, `false`."]
 }
+```
+"Hello".includes("ell") // returns true
+```
 */
 
 
@@ -891,6 +978,10 @@ bool jswrap_string_endsWith(JsVar *parent, JsVar *search, JsVar *length) {
   "return_object" : "String"
 }
 Repeat this string the given number of times.
+
+```
+"ab".repeat(3) // returns "ababab"
+```
 */
 JsVar *jswrap_string_repeat(JsVar *parent, int count) {
   if (count<0) {

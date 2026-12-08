@@ -150,6 +150,24 @@ typedef uint32_t JsfWord;
 #endif
 #endif
 
+#if defined(ESP32)
+/** ESP32 executes code from flash via a small cache, and the interpreter's working set is
+    bigger than the cache. Functions that are called all the time while executing JS are
+    marked HOT_FUNCTION so on ESP32 they are put in RAM. A no-op on other platforms. */
+#define HOT_FUNCTION IRAM_ATTR
+/** Like HOT_FUNCTION, but for functions that are large compared to the time spent in them.
+    On ESP32C3, IRAM comes out of the same RAM as the heap (and so JsVars), so these stay
+    in flash there. */
+#ifdef CONFIG_IDF_TARGET_ESP32C3
+#define WARM_FUNCTION
+#else
+#define WARM_FUNCTION IRAM_ATTR
+#endif
+#else
+#define HOT_FUNCTION
+#define WARM_FUNCTION
+#endif
+
 #define ESPR_STRINGIFY_HELPER(x) #x
 #define ESPR_STRINGIFY(x) ESPR_STRINGIFY_HELPER(x)
 #define NOT_USED(x) ( (void)(x) )
@@ -535,6 +553,13 @@ void jsError_flash(const char *fmt, ...);
     jsWarn_flash(flash_str, ##__VA_ARGS__); \
   } while(0)
 void jsWarn_flash(const char *fmt, ...);
+#endif
+#ifndef USE_FLASH_MEMORY
+/// Same as jsExceptionHere(type, "Expecting %s, got %t", expecting, var) - but shares the common text to save flash
+void jsExceptionExpecting(JsExceptionType type, const char *expecting, JsVar *var);
+#else
+// When strings are in flash, join the strings so the whole message stays in flash and doesn't use RAM. 'expecting' must be a literal
+#define jsExceptionExpecting(type, expecting, var) jsExceptionHere(type, "Expecting " expecting ", got %t", var)
 #endif
 
 // ------------

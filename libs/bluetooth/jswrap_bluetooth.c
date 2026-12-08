@@ -301,12 +301,12 @@ void jswrap_ble_kill() {
   // stop any BLE tasks
   bleTask = BLETASK_NONE;
 #if ESPR_NO_PROMISES!=1
-  if (blePromise) jsvUnLock(blePromise);
+  jsvUnLock(blePromise);
   blePromise = 0;
 #endif
-  if (bleTaskInfo) jsvUnLock(bleTaskInfo);
+  jsvUnLock(bleTaskInfo);
   bleTaskInfo = 0;
-  if (bleTaskInfo2) jsvUnLock(bleTaskInfo2);
+  jsvUnLock(bleTaskInfo2);
   bleTaskInfo2 = 0;
   // if we were scanning, make sure we stop
   jsble_set_scanning(false, NULL);
@@ -389,6 +389,14 @@ some functions related to NFC that apply to NRF52-based devices.
 }
 Called when a host device connects to Espruino. The first argument contains the
 address.
+
+```
+NRF.on('connect', function(addr) {
+  print("Connected to", addr); // eg. "69:2d:94:d0:9d:97 public"
+  if (addr != "69:2d:94:d0:9d:97 public")
+    NRF.disconnect(); // only allow one device to connect
+});
+```
  */
 /*JSON{
   "type" : "event",
@@ -403,6 +411,12 @@ Called when a host device disconnects from Espruino.
 The most common reason is:
 * 19 - `REMOTE_USER_TERMINATED_CONNECTION`
 * 22 - `LOCAL_HOST_TERMINATED_CONNECTION`
+
+```
+NRF.on('disconnect', function(reason) {
+  print("Disconnected, reason", reason);
+});
+```
  */
 /*JSON{
   "type" : "event",
@@ -415,6 +429,12 @@ The most common reason is:
 }
 Called when the Nordic Bluetooth stack (softdevice) generates an error. In pretty
 much all cases an Exception will also have been thrown.
+
+```
+NRF.on('error', function(msg) {
+  print("Bluetooth error:", msg);
+});
+```
 */
 /*JSON{
   "type" : "event",
@@ -439,7 +459,7 @@ NRF.on("passkey", key => print("Enter PIN: ",passkey));
 It is also possible to specify a static passkey with `NRF.setSecurity({passkey:"123456", mitm:1, display:1});`
 in which case no `passkey` event handler is needed (this method works on Espruino 2v02 and later)
 
-**Note:** A similar event, [`BluetoothDevice.on("passkey", ...)`](http://www.espruino.com/Reference#l_BluetoothDevice_passkey) is available
+**Note:** A similar event, [`BluetoothDevice.on("passkey", ...)`](https://www.espruino.com/Reference#l_BluetoothDevice_passkey) is available
 for when Espruino is connecting *to* another device (central mode).
 */
 /*JSON{
@@ -453,6 +473,12 @@ for when Espruino is connecting *to* another device (central mode).
 Contains updates on the security of the current Bluetooth link.
 
 See Nordic's `ble_gap_evt_auth_status_t` structure for more information.
+
+```
+NRF.on('security', function(status) {
+  print("Bonded:", status.bonded);
+});
+```
 */
 /*JSON{
   "type" : "event",
@@ -464,6 +490,12 @@ See Nordic's `ble_gap_evt_auth_status_t` structure for more information.
   ]
 }
 Called when Bluetooth advertising starts or stops on Espruino
+
+```
+NRF.on('advertising', function(isAdvertising) {
+  LED1.write(isAdvertising); // light LED1 while advertising
+});
+```
 */
 /*JSON{
   "type" : "event",
@@ -482,6 +514,12 @@ Called during the bonding process to update on status
 * `"start"` - The bonding procedure has started
 * `"success"` - The bonding procedure has succeeded (`NRF.startBonding`'s promise resolves)
 * `"fail"` - The bonding procedure has failed (`NRF.startBonding`'s promise rejects)
+
+```
+NRF.on('bond', function(status) {
+  print("Bonding:", status); // "request", "start", "success" or "fail"
+});
+```
  */
 /*JSON{
   "type" : "event",
@@ -492,6 +530,14 @@ Called during the bonding process to update on status
 Called with a single byte value when Espruino is set up as a HID device and the
 computer it is connected to sends a HID report back to Espruino. This is usually
 used for handling indications such as the Caps Lock LED.
+
+```
+// when acting as a keyboard, show the Caps Lock/Num Lock state on the LEDs
+NRF.on('HID', function(v) {
+  LED1.write(v&1);
+  LED2.write(v&2);
+});
+```
  */
 
 /*JSON{
@@ -528,6 +574,12 @@ Called with discovered characteristics when discovery is finished
 * 4 : coded phy
 
 `status` is an integer containing the status code. 0 = success
+
+```
+NRF.on('phy', function(arr) {
+  print("TX phy", arr[0], "RX phy", arr[1], "status", arr[2]);
+});
+```
  */
 /*JSON{
   "type" : "event",
@@ -559,6 +611,12 @@ eg. `7` means all phys (eg any) have been requested
 }
 (2v28+) This event is fired when the MTU changes for the active Bluetooth connection. This is the amount of
 data that can be transferred in one packet.
+
+```
+NRF.on('mtu', function(mtu) {
+  print("MTU is now", mtu); // bigger MTU = more data per packet
+});
+```
  */
 
 /*JSON{
@@ -568,6 +626,13 @@ data that can be transferred in one packet.
   "#if" : "defined(NRF52_SERIES) && defined(USE_NFC)"
 }
 Called when an NFC field is detected
+
+```
+NRF.nfcURL("https://espruino.com");
+NRF.on('NFCon', function() {
+  digitalPulse(LED2, 1, 500); // flash when a phone is held near
+});
+```
  */
 /*JSON{
   "type" : "event",
@@ -576,19 +641,34 @@ Called when an NFC field is detected
   "#if" : "defined(NRF52_SERIES) && defined(USE_NFC)"
 }
 Called when an NFC field is no longer detected
+
+```
+NRF.nfcURL("https://espruino.com");
+NRF.on('NFCoff', function() {
+  digitalPulse(LED1, 1, 200); // flash when the phone is taken away
+});
+```
  */
 /*JSON{
   "type" : "event",
   "class" : "NRF",
   "name" : "NFCrx",
   "params" : [
-    ["arr","JsVar","An ArrayBuffer containign the received data"]
+    ["arr","JsVar","An ArrayBuffer containing the received data"]
   ],
   "#if" : "defined(NRF52_SERIES) && defined(USE_NFC)"
 }
 When NFC is started with `NRF.nfcStart`, this is fired when NFC data is
 received. It doesn't get called if NFC is started with `NRF.nfcURL` or
 `NRF.nfcRaw`
+
+```
+NRF.nfcStart();
+NRF.on('NFCrx', function(rx) {
+  // rx[0] is the command, eg. 0x30 for READ
+  print("NFC command", rx[0]);
+});
+```
  */
 /*JSON{
   "type" : "event",
@@ -648,6 +728,13 @@ data that can be transferred in one packet.
 
 **This is not part of the Web Bluetooth Specification.** It has been added
 specifically for Espruino.
+
+```
+NRF.requestDevice({ filters: [{ namePrefix: "Puck.js" }] }).then(function(device) {
+  device.on('mtu', function(mtu) { print("MTU is now", mtu); });
+  return device.gatt.connect();
+});
+```
  */
 /*JSON{
   "type" : "event",
@@ -715,7 +802,7 @@ Called when a characteristic's value changes, *after*
 The first argument is of the form `{target :
 BluetoothRemoteGATTCharacteristic}`, and
 `BluetoothRemoteGATTCharacteristic.value` will then contain the new value (as a
-DataView).
+`DataView`).
  */
 
 /*JSON{
@@ -735,6 +822,10 @@ Smart on nRF51/nRF52 chips.
     "generate" : "jswrap_ble_disconnect"
 }
 If a device is connected to Espruino, disconnect from it.
+
+```
+NRF.disconnect(); // disconnect whatever is connected to us
+```
 */
 void jswrap_ble_disconnect() {
   uint32_t err_code;
@@ -757,6 +848,15 @@ connections to).
 This makes Puck.js undiscoverable, so it can't be connected to.
 
 Use `NRF.wake()` to wake up and make Puck.js connectable again.
+
+```
+setWatch(function() {
+  locked = !locked;
+  if (locked) NRF.sleep(); // stop advertising - no device can connect
+  else NRF.wake(); // start advertising again
+}, BTN, {repeat:true, edge:"rising", debounce:50});
+var locked = false;
+```
 */
 void jswrap_ble_sleep() {
   // set as sleeping
@@ -778,6 +878,13 @@ Enable Bluetooth advertising (this is enabled by default), which allows other
 devices to discover and connect to Puck.js.
 
 Use `NRF.sleep()` to disable advertising.
+
+```
+NRF.sleep(); // stop advertising
+setTimeout(function() {
+  NRF.wake(); // make the device connectable again after 10 seconds
+}, 10000);
+```
 */
 void jswrap_ble_wake() {
   bleStatus &= ~BLE_IS_SLEEPING;
@@ -800,6 +907,10 @@ You shouldn't need to call this function in normal usage. However, Nordic's BLE
 softdevice has some settings that cannot be reset. For example there are only a
 certain number of unique UUIDs. Once these are all used the only option is to
 restart the softdevice to clear them all out.
+
+```
+NRF.restart(); // restart the Bluetooth stack
+```
 */
 void jswrap_ble_restart(JsVar *callback) {
   if (jsble_has_connection()) {
@@ -826,6 +937,10 @@ while a connection is active, so if there is a connection it will be postponed u
 (which can be done by calling `NRF.disconnect()` and waiting).
 
 Booting your device while holding all buttons down together should also have the same effect.
+
+```
+NRF.eraseBonds(); // forget all paired devices
+```
 */
 void jswrap_ble_eraseBonds(bool hard) {
 #if PEER_MANAGER_ENABLED || defined(ESP32)
@@ -851,6 +966,11 @@ Get this device's default or current Bluetooth MAC address.
 
 For Puck.js, the last 5 characters of this (e.g. `ee:ff`) are used in the
 device's advertised Bluetooth name.
+
+```
+NRF.getAddress() // e.g. returns "c7:e3:a8:be:46:58 random"
+NRF.getAddress().substr(-5).replace(":","") // e.g. returns "4658" - used in the advertised name
+```
 */
 void jswrap_ble_getAddress_binary(uint32_t *result, bool current) {
   if (current) { // try and read from the vars
@@ -896,6 +1016,10 @@ JsVar *jswrap_ble_getAddress(bool current) {
     "return" : ["JsVar", "A string containing the name used for Advertising" ]
 }
 Returns the name the device uses by default for Advertising
+
+```
+NRF.getAdvertisingName() // e.g. returns "Puck.js 4658"
+```
 */
 JsVar *jswrap_ble_getAdvertisingName() {
   char name[32];
@@ -1006,6 +1130,10 @@ of).
 
 This is the battery level of the device itself - it has nothing to with any
 device that might be connected.
+
+```
+print("Battery voltage is", NRF.getBattery().toFixed(2), "v");
+```
 */
 JsVarFloat jswrap_ble_getBattery() {
   return jshReadVRef();
@@ -1119,7 +1247,7 @@ size_t _jswrap_ble_getAdvertisingDataRaw(uint8_t *advdata, JsVar *data, JsVar *o
       jsvUnLock(v);
     }
   } else if (!jsvIsUndefined(options)) {
-    jsExceptionHere(JSET_TYPEERROR, "Expecting Object or undefined, got %t", options);
+    jsExceptionExpecting(JSET_TYPEERROR, "Object or undefined", options);
     return 0;
   }
 
@@ -1157,7 +1285,7 @@ size_t _jswrap_ble_getAdvertisingDataRaw(uint8_t *advdata, JsVar *data, JsVar *o
     }
     jsvObjectIteratorFree(&it);
   } else if (!jsvIsUndefined(data)) {
-    jsExceptionHere(JSET_TYPEERROR, "Expecting Object, Array or undefined, got %t", data);
+    jsExceptionExpecting(JSET_TYPEERROR, "Object, Array or undefined", data);
     return 0;
   }
 
@@ -1350,7 +1478,7 @@ will automatically decode this into the following MQTT topics:
 
 Note that **you only have 24 characters available for JSON**, so try to use the
 shortest field names possible and avoid floating point values that can be very
-long when converted to a String.
+long when converted to a `String`.
 
 #### Phy
 
@@ -1362,7 +1490,7 @@ On NRF52833/NRF52840 based devices you can specify `phy` (the physical connectio
 * `phy:"coded,1mbps"` - both long range and normal, but advertisements sent on the `coded` phy
 * `phy:"1mbps,coded"` - both long range and normal, but advertisements sent on the `1mbps` phy - this allows for long range connections while also being compatible with everything
 
-If you wish to have the best of both world (long range advertising and compatiblity) then
+If you wish to have the best of both world (long range advertising and compatibility) then
 Nordic suggest changing advertising between `coded,1mbps` and `1mbps,coded` every 500ms
 
 */
@@ -1420,7 +1548,7 @@ void jswrap_ble_setAdvertising(JsVar *data, JsVar *options) {
       jsvUnLock(v);
     }
   } else if (!jsvIsUndefined(options)) {
-    jsExceptionHere(JSET_TYPEERROR, "Expecting Object or undefined, got %t", options);
+    jsExceptionExpecting(JSET_TYPEERROR, "Object or undefined", options);
     return;
   }
 
@@ -1480,7 +1608,7 @@ void jswrap_ble_setAdvertising(JsVar *data, JsVar *options) {
     advArray = jsvLockAgain(data);
     bleStatus &= ~(BLE_IS_ADVERTISING_MULTIPLE|BLE_ADVERTISING_MULTIPLE_MASK);
   } else
-    jsExceptionHere(JSET_TYPEERROR, "Expecting Array or Object, got %t", data);
+    jsExceptionExpecting(JSET_TYPEERROR, "Array or Object", data);
   // Save the current service data
   jsvObjectSetOrRemoveChild(execInfo.hiddenRoot, BLE_NAME_ADVERTISE_DATA, advArray);
   jsvObjectSetOrRemoveChild(execInfo.hiddenRoot, BLE_NAME_ADVERTISE_OPTIONS, options);
@@ -1595,7 +1723,7 @@ void jswrap_ble_setScanResponse(JsVar *data) {
     err_code = jsble_advertising_update_scanresponse((char *)respPtr, respLen);
     jsble_check_error(err_code);
   } else {
-    jsExceptionHere(JSET_TYPEERROR, "Expecting array-like object or undefined, got %t", data);
+    jsExceptionExpecting(JSET_TYPEERROR, "array-like object or undefined", data);
   }
 }
 
@@ -1684,7 +1812,7 @@ NRF.setServices({
 ```
 
 Or to allow the 3 LEDs to be controlled by writing numbers 0 to 7 to a
-characteristic, you can do the following. `evt.data` is an ArrayBuffer.
+characteristic, you can do the following. `evt.data` is an `ArrayBuffer`.
 
 ```
 NRF.setServices({
@@ -1801,7 +1929,7 @@ mitm. See `NRF.setSecurity` for more information.
 */
 void jswrap_ble_setServices(JsVar *data, JsVar *options) {
   if (!(jsvIsObject(data) || jsvIsUndefined(data))) {
-    jsExceptionHere(JSET_TYPEERROR, "Expecting Object or undefined, got %t", data);
+    jsExceptionExpecting(JSET_TYPEERROR, "Object or undefined", data);
     return;
   }
 
@@ -2096,7 +2224,7 @@ void jswrap_ble_updateServices(JsVar *data) {
     jsvObjectIteratorFree(&it);
 
   } else if (!jsvIsUndefined(data)) {
-    jsExceptionHere(JSET_TYPEERROR, "Expecting Object or undefined, got %t", data);
+    jsExceptionExpecting(JSET_TYPEERROR, "Object or undefined", data);
   }
 }
 
@@ -2152,7 +2280,7 @@ bool jswrap_ble_filter_device(JsVar *filters, JsVar *device) {
       if (!jsvIsString(v) ||
           !jsvIsString(deviceName) ||
           jsvGetStringLength(v)>jsvGetStringLength(deviceName) ||
-          jsvCompareString(v, deviceName,0,0,false,true)!=0)
+          jsvCompareString(v, deviceName,0,0,true,false)!=0)
         matches = false;
       jsvUnLock2(v, deviceName);
     }
@@ -2302,6 +2430,7 @@ void jswrap_ble_setScan_cb(JsVar *callback, JsVar *filters, JsVar *adv) {
         uint32_t i = 0;
         while (i < dLen) {
           uint8_t field_length = dPtr[i];
+          if (field_length < 1 || i + 1 + field_length > dLen) break; // check for malformed field length
           uint8_t field_type   = dPtr[i + 1];
 
           if (field_type == BLE_GAP_AD_TYPE_SHORT_LOCAL_NAME) { // 0x08 - Short Name
@@ -2316,18 +2445,20 @@ void jswrap_ble_setScan_cb(JsVar *callback, JsVar *filters, JsVar *adv) {
             }
           } else if (field_type == BLE_GAP_AD_TYPE_128BIT_SERVICE_UUID_MORE_AVAILABLE || // 0x06, 0x07 - 128 bit UUID
                      field_type == BLE_GAP_AD_TYPE_128BIT_SERVICE_UUID_COMPLETE) {
-            JsVar *s = bleUUID128ToStr((uint8_t*)&dPtr[i+2]);
-            jsvArrayPushAndUnLock(services, s);
+            if (field_length >= 17)
+              jsvArrayPushAndUnLock(services, bleUUID128ToStr((uint8_t*)&dPtr[i+2]));
           } else if (field_type == BLE_GAP_AD_TYPE_SERVICE_DATA || // 0x16 - service data 16 bit UUID
                      field_type == BLE_GAP_AD_TYPE_SERVICE_DATA_128BIT_UUID) {
             bool is128bit = field_type == BLE_GAP_AD_TYPE_SERVICE_DATA_128BIT_UUID;
             int dataOffset;
-            JsVar *childName;
+            JsVar *childName = NULL;
             if (is128bit) {
-              childName = bleUUID128ToStr((uint8_t*)&dPtr[i+2]);
+              if (field_length >= 17)
+               childName = bleUUID128ToStr((uint8_t*)&dPtr[i+2]);
               dataOffset = 2+16;
             } else {
-              childName = jsvAsArrayIndexAndUnLock(jsvVarPrintf("%04x", UNALIGNED_UINT16(&dPtr[i+2])));
+              if (field_length >= 3)
+                childName = jsvAsArrayIndexAndUnLock(jsvVarPrintf("%04x", UNALIGNED_UINT16(&dPtr[i+2])));
               dataOffset = 2+2;
             }
             if (childName) {
@@ -2338,10 +2469,11 @@ void jswrap_ble_setScan_cb(JsVar *callback, JsVar *filters, JsVar *adv) {
             }
             jsvUnLock(childName);
           } else if (field_type == BLE_GAP_AD_TYPE_MANUFACTURER_SPECIFIC_DATA) {
-            jsvObjectSetChildAndUnLock(device, "manufacturer",
-                            jsvNewFromInteger((dPtr[i+3]<<8) | dPtr[i+2]));
-            jsvObjectSetChildAndUnLock(device, "manufacturerData",
-                jsvNewArrayBufferWithData(field_length-3, (unsigned char*)&dPtr[i+4]));
+            if (field_length>=3) {
+              jsvObjectSetIntChild(device, "manufacturer", (dPtr[i+3]<<8) | dPtr[i+2]);
+              jsvObjectSetChildAndUnLock(device, "manufacturerData",
+                  jsvNewArrayBufferWithData(field_length-3, (unsigned char*)&dPtr[i+4]));
+            }
           } // or unknown...
           i += field_length + 1;
         }
@@ -2381,7 +2513,7 @@ void jswrap_ble_setScan_cb(JsVar *callback, JsVar *filters, JsVar *adv) {
   }
 
   if (deviceMatchedFilters)
-    jspExecuteFunction(callback, 0, 1, &device);
+    jsvUnLock(jspExecuteFunction(callback, 0, 1, &device));
   jsvUnLock2(deviceAddr, device);
 }
 
@@ -2391,11 +2523,11 @@ void jswrap_ble_setScan(JsVar *callback, JsVar *options) {
     filters = jsvObjectGetChildIfExists(options, "filters");
     if (filters && !jsvIsArray(filters)) {
       jsvUnLock(filters);
-      jsExceptionHere(JSET_TYPEERROR, "requestDevice expecting an array of filters, got %t", filters);
+      jsExceptionExpecting(JSET_TYPEERROR, "an array of filters", filters);
       return;
     }
   } else if (options)
-    jsExceptionHere(JSET_TYPEERROR, "Expecting Object, got %t", options);
+    jsExceptionExpecting(JSET_TYPEERROR, "Object", options);
   // set the callback event variable
   if (!jsvIsFunction(callback)) callback=0;
   if (callback) {
@@ -2403,8 +2535,7 @@ void jswrap_ble_setScan(JsVar *callback, JsVar *options) {
     if (fn) {
       jsvAddFunctionParameter(fn, 0, filters); // bind param 1
       jsvObjectSetChild(fn, JSPARSE_FUNCTION_THIS_NAME, callback); // bind 'this'
-      jsvObjectSetChild(execInfo.root, BLE_SCAN_EVENT, fn);
-      jsvUnLock(fn);
+      jsvObjectSetChildAndUnLock(execInfo.root, BLE_SCAN_EVENT, fn);
     }
   } else {
     jsvObjectRemoveChild(execInfo.root, BLE_SCAN_EVENT);
@@ -2603,7 +2734,7 @@ void jswrap_ble_findDevices_timeout_cb() {
 void jswrap_ble_findDevices(JsVar *callback, JsVar *options) {
   JsVarFloat time = 2000;
   if (!jsvIsFunction(callback)) {
-    jsExceptionHere(JSET_ERROR, "Expecting function for first argument, got %t", callback);
+    jsExceptionExpecting(JSET_ERROR, "function for first argument", callback);
     return;
   }
   if (jsvIsNumeric(options)) {
@@ -2613,7 +2744,7 @@ void jswrap_ble_findDevices(JsVar *callback, JsVar *options) {
     JsVar *v = jsvObjectGetChildIfExists(options,"timeout");
     if (v) time = jsvGetFloatAndUnLock(v);
   } else if (options) {
-    jsExceptionHere(JSET_ERROR, "Expecting Number or object, got %t", options);
+    jsExceptionExpecting(JSET_ERROR, "Number or object", options);
     return;
   }
   if (isnan(time) || time < 10) {
@@ -2684,6 +2815,10 @@ Accepted values are:
 * nRF52 (Puck.js/Pixl.js/MDBT42): -20, -16, -12, -8, -4, 0, and 4 dBm.
 * nRF52840 (Bangle.js 2/Jolt.js) -20, -16, -12, -8, -4, 0, 4, 5, 6, 7, 8 dBm are available too. Others will give an error code.
 * ESP32: -24, -21 -18, -15, -12, -9, -6, -3, 0, 3, 6, 9, 12, 15, 18, 21 dBm
+
+```
+NRF.setTxPower(4); // maximum power on nRF52 - nRF52840 devices can use 8
+```
 */
 void jswrap_ble_setTxPower(JsVarInt pwr) {
   jsble_set_tx_power(pwr);
@@ -2749,7 +2884,7 @@ static void nfc_raw_data_start(uint8_t *dataPtr, size_t dataLen){
 Enables NFC and starts advertising the given URL. For example:
 
 ```
-NRF.nfcURL("http://espruino.com");
+NRF.nfcURL("https://espruino.com");
 ```
 */
 void jswrap_nfc_URL(JsVar *url) {
@@ -2762,7 +2897,7 @@ void jswrap_nfc_URL(JsVar *url) {
   }
 
   if (!jsvIsString(url)) {
-    jsExceptionHere(JSET_TYPEERROR, "Expecting String, got %t", url);
+    jsExceptionExpecting(JSET_TYPEERROR, "String", url);
     return;
   }
 
@@ -2958,7 +3093,7 @@ Enables NFC and starts advertising with Raw data. For example:
 
 ```
 NRF.nfcRaw(new Uint8Array([193, 1, 0, 0, 0, 13, 85, 3, 101, 115, 112, 114, 117, 105, 110, 111, 46, 99, 111, 109]));
-// same as NRF.nfcURL("http://espruino.com");
+// same as NRF.nfcURL("https://espruino.com");
 ```
 */
 void jswrap_nfc_raw(JsVar *payload) {
@@ -3016,8 +3151,7 @@ JsVar *jswrap_nfc_start(JsVar *payload) {
       jsExceptionHere(JSET_ERROR, "Unable to create string with NFC data in");
       return 0;
     }
-    jsvObjectSetChild(execInfo.hiddenRoot, "NfcEnabled", flatStr);
-    jsvUnLock(flatStr);
+    jsvObjectSetChildAndUnLock(execInfo.hiddenRoot, "NfcEnabled", flatStr);
     uint8_t *flatStrPtr = (uint8_t*)jsvGetFlatStringPointer(flatStr);
     memcpy(flatStrPtr, dataPtr, dataLen);
   } else {
@@ -3027,8 +3161,7 @@ JsVar *jswrap_nfc_start(JsVar *payload) {
       jsExceptionHere(JSET_ERROR, "Unable to create string with NFC data in");
       return 0;
     }
-    jsvObjectSetChild(execInfo.hiddenRoot, "NfcEnabled", flatStr);
-    jsvUnLock(flatStr);
+    jsvObjectSetChildAndUnLock(execInfo.hiddenRoot, "NfcEnabled", flatStr);
   }
 
   /* start nfc */
@@ -3129,6 +3262,15 @@ void jswrap_nfc_send(JsVar *payload) {
 Send a USB HID report. HID must first be enabled with `NRF.setServices({}, {hid: hid_report})`
 
 See https://www.espruino.com/BLE+Keyboard for some libraries that use `NRF.sendHIDReport` internally.
+
+```
+var kb = require("ble_hid_keyboard");
+NRF.setServices(undefined, { hid : kb.report });
+// once connected to a computer, send a capital 'A' (shift=2, 'a'=4)...
+NRF.sendHIDReport([2,0,4], function() {
+  NRF.sendHIDReport([0,0,0]); // ...and release the key
+});
+```
 */
 void jswrap_ble_sendHIDReport(JsVar *data, JsVar *callback) {
 #if BLE_HIDS_ENABLED
@@ -3208,6 +3350,11 @@ truncated : bool // the 'value' was too big to be sent completely
 }
 Check if Apple Notification Center Service (ANCS) is currently active on the BLE
 connection
+
+```
+// Bangle.js: enabled with NRF.setServices(undefined, {ancs:true})
+if (NRF.ancsIsActive()) print("Receiving iOS notifications");
+```
 */
 bool jswrap_ble_ancsIsActive() {
 #if ESPR_BLUETOOTH_ANCS
@@ -3230,6 +3377,14 @@ bool jswrap_ble_ancsIsActive() {
 }
 Send an ANCS action for a specific Notification UID. Corresponds to
 posaction/negaction in the 'ANCS' event that was received
+
+```
+E.on('ANCS', function(event) {
+  // automatically accept incoming calls (category 1)
+  if (event.event=="add" && event.category==1 && event.positive)
+    NRF.ancsAction(event.uid, true);
+});
+```
 */
 void jswrap_ble_ancsAction(int uid, bool isPositive) {
 #if ESPR_BLUETOOTH_ANCS
@@ -3308,7 +3463,7 @@ JsVar *jswrap_ble_ancsGetNotificationInfo(JsVarInt uid) {
 }
 Get ANCS info for an app (app id is available via `NRF.ancsGetNotificationInfo`)
 
-Promise returns:
+`Promise` returns:
 
 ```
 {
@@ -3353,6 +3508,11 @@ JsVar *jswrap_ble_ancsGetAppInfo(JsVar *appId) {
     "return" : ["bool", "True if Apple Media Service (AMS) has been initialised and is active" ]
 }
 Check if Apple Media Service (AMS) is currently active on the BLE connection
+
+```
+// Bangle.js: enabled with NRF.setServices(undefined, {ams:true})
+if (NRF.amsIsActive()) NRF.amsCommand("playpause");
+```
 */
 bool jswrap_ble_amsIsActive() {
 #if ESPR_BLUETOOTH_ANCS
@@ -3388,6 +3548,11 @@ returns a concatenation of three comma-separated values:
 - ElapsedTime: a string that represents the floating point value of the elapsed
   time of the current track, in seconds
 
+```
+NRF.amsGetPlayerInfo("name").then(function(name) {
+  print("Player:", name);
+});
+```
 */
 JsVar *jswrap_ble_amsGetPlayerInfo(JsVar *id) {
   JsVar *promise = 0;
@@ -3426,6 +3591,12 @@ JsVar *jswrap_ble_amsGetPlayerInfo(JsVar *id) {
     "return_object" : "Promise"
 }
 Get Apple Media Service (AMS) info for the currently-playing track
+
+```
+NRF.amsGetTrackInfo("title").then(function(title) {
+  print("Now playing:", title);
+});
+```
 */
 JsVar *jswrap_ble_amsGetTrackInfo(JsVar *id) {
   JsVar *promise = 0;
@@ -3459,13 +3630,18 @@ JsVar *jswrap_ble_amsGetTrackInfo(JsVar *id) {
     "ifdef" : "ESPR_BLUETOOTH_ANCS",
     "generate" : "jswrap_ble_amsCommand",
     "params" : [
-      ["id","JsVar","For example, 'play', 'pause', 'volup' or 'voldown'"]
+      ["id","JsVar","For example, `'play'`, `'pause'`, `'volup'` or `'voldown'`"]
     ]
 }
 Send an AMS command to an Apple Media Service device to control music playback
 
-Command is one of play, pause, playpause, next, prev, volup, voldown, repeat,
-shuffle, skipforward, skipback, like, dislike, bookmark
+Command is one of `play`, `pause`, `playpause`, `next`, `prev`, `volup`, `voldown`, `repeat`,
+`shuffle`, `skipforward`, `skipback`, `like`, `dislike`, `bookmark`
+
+```
+NRF.amsCommand("next"); // skip to the next track
+NRF.amsCommand("volup"); // turn the volume up
+```
 */
 void jswrap_ble_amsCommand(JsVar *id) {
 #if ESPR_BLUETOOTH_ANCS
@@ -3506,6 +3682,11 @@ void jswrap_ble_amsCommand(JsVar *id) {
     "return" : ["bool", "True if Apple Current Time Service (CTS) has been initialised and is active" ]
 }
 Check if Apple Current Time Service (CTS) is currently active on the BLE connection
+
+```
+// Bangle.js: enabled with NRF.setServices(undefined, {cts:true})
+if (NRF.ctsIsActive()) NRF.ctsGetTime();
+```
 */
 bool jswrap_ble_ctsIsActive() {
 #if ESPR_BLUETOOTH_ANCS
@@ -3720,13 +3901,13 @@ void jswrap_ble_requestDevice_scan(JsVar *device) {
 JsVar *jswrap_ble_requestDevice(JsVar *options) {
 #if CENTRAL_LINK_COUNT>0
   if (!(jsvIsUndefined(options) || jsvIsObject(options))) {
-    jsExceptionHere(JSET_TYPEERROR, "Expecting Object, got %t", options);
+    jsExceptionExpecting(JSET_TYPEERROR, "Object", options);
     return 0;
   }
   JsVar *filters = jsvObjectGetChildIfExists(options, "filters");
   if (!jsvIsArray(filters)) {
     jsvUnLock(filters);
-    jsExceptionHere(JSET_TYPEERROR, "requestDevice expecting an array of filters, got %t", filters);
+    jsExceptionExpecting(JSET_TYPEERROR, "an array of filters", filters);
     return 0;
   }
   jsvUnLock(filters);
@@ -3842,6 +4023,10 @@ added to the whitelist.
 
 **Note:** This is remembered between `reset()`s but isn't remembered after
 power-on (you'll have to add it to `onInit()`.
+
+```
+NRF.setWhitelist(true); // only allow devices that have bonded to connect
+```
 */
 void jswrap_ble_setWhitelist(bool whitelist) {
 #if PEER_MANAGER_ENABLED
@@ -3882,6 +4067,12 @@ it via `onInit`.
 **Note:** If connecting to another device (as Central), you can use an extra
 argument to `NRF.connect` or `BluetoothRemoteGATTServer.connect` to specify a
 connection interval.
+
+```
+NRF.setConnectionInterval(200); // slow down to save power (200ms)
+NRF.setConnectionInterval(7.5); // as fast as possible
+NRF.setConnectionInterval("auto"); // back to the default
+```
 */
 void jswrap_ble_setConnectionInterval(JsVar *interval) {
   if (jsvIsUndefined(interval) || jsvIsStringEqual(interval,"auto")) {
@@ -4057,7 +4248,7 @@ The default is usually to change the address every 15 minutes (or 900 seconds).
 */
 void jswrap_ble_setSecurity(JsVar *options) {
   if (!jsvIsObject(options) && !jsvIsUndefined(options))
-    jsExceptionHere(JSET_TYPEERROR, "Expecting Object or undefined, got %t", options);
+    jsExceptionExpecting(JSET_TYPEERROR, "Object or undefined", options);
   else {
     jsvObjectSetOrRemoveChild(execInfo.hiddenRoot, BLE_NAME_SECURITY, options);
     jsble_update_security();
@@ -4137,6 +4328,13 @@ JsVar *jswrap_ble_getSecurityStatus(JsVar *parent) {
     ],
     "return" : ["JsVar", "A promise" ]
 }
+```
+NRF.on('connect', function() {
+  NRF.startBonding().then(function() {
+    print("Bonded!");
+  });
+});
+```
 */
 JsVar *jswrap_ble_startBonding(bool forceRePair) {
 #if PEER_MANAGER_ENABLED
@@ -4182,8 +4380,25 @@ NRF.requestDevice({ filters: [{ name: 'Puck.js abcd' }] }).then(function(device)
     "name" : "gatt",
     "#if" : "defined(NRF52_SERIES) || defined(ESP32)",
     "generate" : "jswrap_BluetoothDevice_gatt",
-    "return" : ["JsVar", "A `BluetoothRemoteGATTServer` for this device" ]
+    "return" : ["JsVar", "A `BluetoothRemoteGATTServer` for this device" ],
+    "return_object" : "BluetoothRemoteGATTServer"
 }
+```
+var gatt;
+NRF.requestDevice({ filters: [{ namePrefix: "Puck.js" }] }).then(function(device) {
+  return device.gatt.connect();
+}).then(function(g) {
+  gatt = g;
+  return gatt.getPrimaryService("6e400001-b5a3-f393-e0a9-e50e24dcca9e");
+}).then(function(service) {
+  return service.getCharacteristic("6e400002-b5a3-f393-e0a9-e50e24dcca9e");
+}).then(function(characteristic) {
+  return characteristic.writeValue("LED1.set()\n");
+}).then(function() {
+  gatt.disconnect();
+  print("Done!");
+});
+```
 */
 JsVar *jswrap_BluetoothDevice_gatt(JsVar *parent) {
 #if CENTRAL_LINK_COUNT>0
@@ -4208,15 +4423,26 @@ JsVar *jswrap_BluetoothDevice_gatt(JsVar *parent) {
     "generate" : false,
     "return" : ["bool", "The last received RSSI (signal strength) for this device" ]
 }
-This is set whenever the RSSI of the connection is changed. `BluetoothGATTServer.on("rssi", ...)` is also emitted.
+This is set whenever the RSSI of the connection is changed. `BluetoothRemoteGATTServer.on("rssi", ...)` is also emitted.
 
 **This is not part of the Web Bluetooth Specification.** It has been added
 specifically for Espruino.
+
+```
+var device;
+NRF.requestDevice({ filters: [{ namePrefix: "Puck.js" }] }).then(function(d) {
+  device = d;
+  return device.gatt.connect();
+}).then(function(gatt) {
+  gatt.setRSSIHandler(function() {}); // start receiving RSSI updates
+  setInterval(function() { print("RSSI", device.rssi); }, 1000);
+});
+```
 */
 /*Documentation only*/
 /*JSON{
     "type" : "event",
-    "class" : "BluetoothGATTServer",
+    "class" : "BluetoothRemoteGATTServer",
     "name" : "rssi",
     "params" : [
       ["rssi","int","The current RSSI value for this connection"]
@@ -4244,6 +4470,16 @@ For this to be used, you'll have to specify that there's a display using
 
 **This is not part of the Web Bluetooth Specification.** It has been added
 specifically for Espruino.
+
+```
+NRF.setSecurity({mitm:1, display:1}); // we have a display to show a passkey on
+NRF.requestDevice({ filters: [{ namePrefix: "Puck.js" }] }).then(function(device) {
+  device.on("passkey", function(key) { print("Enter PIN:", key); });
+  return device.gatt.connect();
+}).then(function(gatt) {
+  return gatt.startBonding();
+});
+```
 */
 /*JSON{
     "type" : "event",
@@ -4262,6 +4498,18 @@ For this to be used, you'll have to specify that there's a keyboard using
 
 **This is not part of the Web Bluetooth Specification.** It has been added
 specifically for Espruino.
+
+```
+NRF.setSecurity({mitm:1, keyboard:1}); // we have a keyboard to enter a passkey with
+NRF.requestDevice({ filters: [{ namePrefix: "Puck.js" }] }).then(function(device) {
+  device.on("passkeyRequest", function() {
+    device.sendPasskey("123456"); // the passkey shown on the other device
+  });
+  return device.gatt.connect();
+}).then(function(gatt) {
+  return gatt.startBonding();
+});
+```
 */
 /*JSON{
     "type" : "method",
@@ -4278,6 +4526,12 @@ received.
 
 **This is not part of the Web Bluetooth Specification.** It has been added
 specifically for Espruino.
+
+```
+device.on("passkeyRequest", function() {
+  device.sendPasskey("123456");
+});
+```
 */
 #if NRF52_SERIES
 void jswrap_ble_BluetoothDevice_sendPasskey(JsVar *parent, JsVar *passkeyVar) {
@@ -4509,6 +4763,16 @@ https://webbluetoothcg.github.io/web-bluetooth/#bluetoothremotegattserver
     "generate" : false,
     "return" : ["bool", "Whether the device is connected or not" ]
 }
+```
+// call the function every second while connected
+var interval = setInterval(function() {
+  if (!gatt.connected) {
+    clearInterval(interval);
+    return;
+  }
+  print("Still connected");
+}, 1000);
+```
 *//*Documentation only*/
 /*JSON{
     "type" : "property",
@@ -4535,6 +4799,23 @@ that has connected to the Espruino.
 undefined not a `Promise` for implementation reasons. In Espruino we return a
 `Promise` to make it easier to detect when Espruino is free to connect to
 something else.
+
+```
+var gatt;
+NRF.requestDevice({ filters: [{ namePrefix: "Puck.js" }] }).then(function(device) {
+  return device.gatt.connect();
+}).then(function(g) {
+  gatt = g;
+  return gatt.getPrimaryService("6e400001-b5a3-f393-e0a9-e50e24dcca9e");
+}).then(function(service) {
+  return service.getCharacteristic("6e400002-b5a3-f393-e0a9-e50e24dcca9e");
+}).then(function(characteristic) {
+  return characteristic.writeValue("LED1.set()\n");
+}).then(function() {
+  gatt.disconnect();
+  print("Done!");
+});
+```
 */
 JsVar *jswrap_BluetoothRemoteGATTServer_disconnect(JsVar *parent) {
 #if CENTRAL_LINK_COUNT>0
@@ -4584,7 +4865,7 @@ JsVar *jswrap_BluetoothRemoteGATTServer_disconnect(JsVar *parent) {
     "return_object" : "Promise"
 }
 Start negotiating bonding (secure communications) with the connected device, and
-return a Promise that is completed on success or failure.
+return a `Promise` that is completed on success or failure.
 
 ```
 var gatt;
@@ -4669,6 +4950,23 @@ JsVar *jswrap_ble_BluetoothRemoteGATTServer_getSecurityStatus(JsVar *parent) {
   "#if" : "defined(NRF52_SERIES) || defined(ESP32)"
 }
 See `NRF.connect` for usage examples.
+
+```
+var gatt;
+NRF.requestDevice({ filters: [{ namePrefix: "Puck.js" }] }).then(function(device) {
+  return device.gatt.connect();
+}).then(function(g) {
+  gatt = g;
+  return gatt.getPrimaryService("6e400001-b5a3-f393-e0a9-e50e24dcca9e");
+}).then(function(service) {
+  return service.getCharacteristic("6e400002-b5a3-f393-e0a9-e50e24dcca9e");
+}).then(function(characteristic) {
+  return characteristic.writeValue("LED1.set()\n");
+}).then(function() {
+  gatt.disconnect();
+  print("Done!");
+});
+```
 */
 JsVar *jswrap_BluetoothRemoteGATTServer_getPrimaryService(JsVar *parent, JsVar *service) {
 #if CENTRAL_LINK_COUNT>0
@@ -4705,6 +5003,17 @@ JsVar *jswrap_BluetoothRemoteGATTServer_getPrimaryService(JsVar *parent, JsVar *
     "return_object" : "Promise",
   "#if" : "defined(NRF52_SERIES) || defined(ESP32)"
 }
+```
+NRF.requestDevice({ filters: [{ namePrefix: "Puck.js" }] }).then(function(device) {
+  return device.gatt.connect();
+}).then(function(gatt) {
+  return gatt.getPrimaryServices();
+}).then(function(services) {
+  services.forEach(function(service) {
+    print("Service", service.uuid);
+  });
+});
+```
 */
 JsVar *jswrap_BluetoothRemoteGATTServer_getPrimaryServices(JsVar *parent) {
 #if CENTRAL_LINK_COUNT>0
@@ -4783,6 +5092,9 @@ https://webbluetoothcg.github.io/web-bluetooth/#bluetoothremotegattservice
     "generate" : false,
     "return" : ["JsVar", "The `BluetoothDevice` this Service came from" ]
 }
+```
+service.device.gatt.disconnect(); // disconnect from the device this service came from
+```
 *//*Documentation only*/
 /*JSON{
   "type" : "method",
@@ -4795,6 +5107,23 @@ https://webbluetoothcg.github.io/web-bluetooth/#bluetoothremotegattservice
   "#if" : "defined(NRF52_SERIES) || defined(ESP32)"
 }
 See `NRF.connect` for usage examples.
+
+```
+var gatt;
+NRF.requestDevice({ filters: [{ namePrefix: "Puck.js" }] }).then(function(device) {
+  return device.gatt.connect();
+}).then(function(g) {
+  gatt = g;
+  return gatt.getPrimaryService("6e400001-b5a3-f393-e0a9-e50e24dcca9e");
+}).then(function(service) {
+  return service.getCharacteristic("6e400002-b5a3-f393-e0a9-e50e24dcca9e");
+}).then(function(characteristic) {
+  return characteristic.writeValue("LED1.set()\n");
+}).then(function() {
+  gatt.disconnect();
+  print("Done!");
+});
+```
 */
 JsVar *jswrap_BluetoothRemoteGATTService_getCharacteristic(JsVar *parent, JsVar *characteristic) {
 #if CENTRAL_LINK_COUNT>0
@@ -4827,6 +5156,14 @@ JsVar *jswrap_BluetoothRemoteGATTService_getCharacteristic(JsVar *parent, JsVar 
   "return_object" : "Promise",
   "#if" : "defined(NRF52_SERIES) || defined(ESP32)"
 }
+```
+// list all characteristics of a service
+service.getCharacteristics().then(function(characteristics) {
+  characteristics.forEach(function(c) {
+    print("Characteristic", c.uuid, E.toJS(c.properties));
+  });
+});
+```
 */
 JsVar *jswrap_BluetoothRemoteGATTService_getCharacteristics(JsVar *parent) {
 #if CENTRAL_LINK_COUNT>0
@@ -4863,6 +5200,9 @@ https://webbluetoothcg.github.io/web-bluetooth/#bluetoothremotegattcharacteristi
     "generate" : false,
     "return" : ["JsVar", "The `BluetoothRemoteGATTService` this Service came from" ]
 }
+```
+print("Characteristic", characteristic.uuid, "is in service", characteristic.service.uuid);
+```
 *//*Documentation only*/
 /*JSON{
     "type" : "method",
@@ -5059,6 +5399,17 @@ JsVar *jswrap_ble_BluetoothRemoteGATTCharacteristic_startNotifications(JsVar *ch
 }
 Stop notifications (that were requested with
 `BluetoothRemoteGATTCharacteristic.startNotifications`)
+
+```
+// receive data sent on the Nordic UART 'RX' characteristic
+characteristic.on('characteristicvaluechanged', function(event) {
+  print("Received", E.toString(event.target.value.buffer));
+});
+characteristic.startNotifications().then(function() {
+  // stop after 10 seconds
+  setTimeout(function() { characteristic.stopNotifications(); }, 10000);
+});
+```
 */
 JsVar *jswrap_ble_BluetoothRemoteGATTCharacteristic_stopNotifications(JsVar *characteristic) {
 #if CENTRAL_LINK_COUNT>0

@@ -67,7 +67,11 @@ console - which may make debugging difficult!
   "generate_full" : "jsvNewFromString(JS_VERSION)",
   "return" : ["JsVar","The version of Espruino"]
 }
-Returns the version of Espruino as a String
+Returns the version of Espruino as a `String`
+
+```
+process.version // e.g. returns "2v29"
+```
  */
 
 #ifndef SAVE_ON_FLASH
@@ -137,6 +141,11 @@ The `process.env.SOFTDEVICE` code is likely one of:
 **Note:** `process.env` is not writeable - so as not to waste RAM, the contents
 are generated on demand. If you need to be able to change them, use `process.env=process.env;`
 first to ensure the values stay allocated.
+
+```
+process.env.VERSION // e.g. returns "2v29"
+process.env.BOARD // e.g. returns "PUCKJS"
+```
 */
 JsVar *jswrap_process_env() {
   JsVar *obj = jsvNewObject();
@@ -215,7 +224,7 @@ memory usage.
   advertised.
 * `rx` : [2v30+] `{ used : int, total : int }` bytes of data that are in the
 receive buffer. This buffer is used to handle incoming character data and events
-from devices that comes in asyncronously (e.g. Bluetooth, Serial, USB, GPIO interrupts, etc).
+from devices that comes in asynchronously (e.g. Bluetooth, Serial, USB, GPIO interrupts, etc).
 If the buffer is getting full, it means that JS code isn't executing fast enough to handle
 the data, and you may receive a `FIFO_FULL` error in `E.getErrorFlags()` if it gets completely full.
 * `tx` : [2v30+] `{ used : int, total : int }` bytes of data that are in the
@@ -224,9 +233,15 @@ Bluetooth/Serial/USB when there is space in the buffer.
 
 Memory units are specified in 'blocks', which are around 16 bytes each
 (depending on your device). The actual size is available in `blocksize`. See
-http://www.espruino.com/Performance for more information.
+https://www.espruino.com/Performance for more information.
 
 **Note:** To find free areas of flash memory, see `require('Flash').getFree()`
+
+```
+var m = process.memory();
+print("Using "+m.usage+" of "+m.total+" vars");
+// prints "Using 134 of 4096 vars" (for example)
+```
  */
 JsVar *jswrap_process_memory(JsVar *gc) {
   JsSysTime time1, time2;

@@ -55,7 +55,7 @@
   "return" : ["JsVar","A WLAN Object"],
   "return_object" : "WLAN"
 }
-Initialise the CC3000 and return a WLAN object
+Initialise the CC3000 and return a `WLAN` object
 */
 JsVar *jswrap_cc3000_connect(JsVar *spi, Pin cs, Pin en, Pin irq) {
   IOEventFlags spiDevice;
@@ -124,7 +124,7 @@ Connect to a wireless network
 */
 bool jswrap_wlan_connect(JsVar *wlanObj, JsVar *vAP, JsVar *vKey, JsVar *callback) {
   if (!(jsvIsUndefined(callback) || jsvIsFunction(callback))) {
-    jsError("Expecting callback Function but got %t", callback);
+    jsExceptionExpecting(JSET_TYPEERROR, "Function", callback);
     return 0;
   }
 

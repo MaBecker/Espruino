@@ -130,7 +130,7 @@ const char *escapeCharacter(int ch, int nextCh, bool jsonStyle) {
 }
 
 /** Parse radix prefixes, or return 0 */
-NO_INLINE int getRadix(const char **s) {
+WARM_FUNCTION NO_INLINE int getRadix(const char **s) {
   int radix = 10;
   if (**s == '0') {
     radix = 8;
@@ -160,7 +160,7 @@ NO_INLINE int getRadix(const char **s) {
 }
 
 // Convert a character to the hexadecimal equivalent (or -1)
-int chtod(char ch) {
+HOT_FUNCTION int chtod(char ch) {
   if (ch >= '0' && ch <= '9')
     return ch - '0';
   else if (ch >= 'a' && ch <= 'z')
@@ -179,7 +179,7 @@ int hexToByte(char hi, char lo) {
 }
 
 /* convert a number in the given radix to an int */
-long long stringToIntWithRadix(const char *s,
+HOT_FUNCTION long long stringToIntWithRadix(const char *s,
                int forceRadix, //!< if radix=0, autodetect. if radix
                bool *hasError, //!< If nonzero, set to whether there was an error or not
                const char **endOfInteger //!<  If nonzero, this is set to the point at which the integer finished in the string
@@ -371,6 +371,13 @@ NO_INLINE void jsExceptionHere_flash(JsExceptionType type, const char *ffmt, ...
 
 #endif
 
+#ifndef USE_FLASH_MEMORY // with USE_FLASH_MEMORY this is a macro
+/// Same as jsExceptionHere(type, "Expecting %s, got %t", expecting, var) - but shares the common text to save flash
+NO_INLINE void jsExceptionExpecting(JsExceptionType type, const char *expecting, JsVar *var) {
+  jsExceptionHere(type, "Expecting %s, got %t", expecting, var);
+}
+#endif
+
 NO_INLINE void jsAssertFail(const char *file, int line, const char *expr) {
   static bool inAssertFail = false;
   bool wasInAssertFail = inAssertFail;
@@ -537,7 +544,6 @@ JsVarFloat stringToFloatWithRadix(
   int radix = forceRadix ? forceRadix : getRadix(&s);
   if (!radix) return NAN;
 
-
   JsVarFloat v = 0;
   JsVarFloat mul = 0.1;
 
@@ -550,6 +556,8 @@ JsVarFloat stringToFloatWithRadix(
     s++;
   }
 
+  bool hadDigits = s!=numberStart;
+
   if (radix == 10) {
     // handle decimal point
     if (*s == '.') {
@@ -561,17 +569,21 @@ JsVarFloat stringToFloatWithRadix(
         else break;
         mul /= 10;
         s++;
+        hadDigits = true;
       }
     }
 
-    // handle exponentials
-    if (*s == 'e' || *s == 'E') {
-      s++;  // skip E
-      bool isENegated = false;
-      if (*s == '-' || *s == '+') {
-        isENegated = *s=='-';
-        s++;
-      }
+    // handle exponentials - only if we had a mantissa and there are exponent digits
+    // ("e" -> NaN, "1e" or "1e+" -> 1 with parsing stopping before the 'e')
+    const char *ep = 0;
+    if (hadDigits && (*s == 'e' || *s == 'E')) {
+      ep = s+1; // skip E
+      if (*ep == '-' || *ep == '+') ep++;
+      if (*ep < '0' || *ep > '9') ep = 0; // no exponent digits - not an exponent
+    }
+    if (ep) {
+      bool isENegated = s[1]=='-';
+      s = ep;
       int e = 0;
       while (*s) {
         if (*s >= '0' && *s <= '9')
@@ -595,8 +607,8 @@ JsVarFloat stringToFloatWithRadix(
   if (endOfFloat) (*endOfFloat)=s;
   // check that we managed to parse something at least
   if (numberStart==s || // nothing
-      (numberStart[0]=='.' && s==&numberStart[1]) // just a '.'
-      ) return NAN;
+      (radix==10 && !hadDigits)) // no digits in the mantissa (eg just '.')
+    return NAN;
 
   if (isNegated) return -v;
   return v;
@@ -664,7 +676,7 @@ void ftoa_bounded_extra(JsVarFloat val,char *str, size_t len, int radix, int fra
           val /= 100000;
           exponent += 5;
         }
-        while (val>10) {
+        while (val>=10) { // >= so we get 1e21 not 10e20
           val /= 10;
           exponent ++;
         }
@@ -736,6 +748,7 @@ JsVarFloat wrapAround(JsVarFloat val, JsVarFloat size) {
   if (size<0.0) return 0.0;
   val = val / size;
   val = val - (int)val;
+  if (val<0.0) val+=1.0;
   return val * size;
 }
 

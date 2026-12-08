@@ -250,6 +250,12 @@ type PipeOptions = {
   "typescript": "pipe(destination: any, options?: PipeOptions): void"
 }
 Pipe this file to a destination stream (object which has a `.write(data)` method).
+
+```
+require("fs").writeFileSync("log.txt", "Hello World");
+require("fs").pipe(E.openFile("log.txt","r"), {write:print}, {chunkSize:6});
+// prints "Hello " then "World"
+```
 */
 void jswrap_pipe(JsVar* source, JsVar* dest, JsVar* options) {
   if (!source || !dest) return;
@@ -273,8 +279,7 @@ void jswrap_pipe(JsVar* source, JsVar* dest, JsVar* options) {
           JsVar *c;
           c = jsvObjectGetChildIfExists(options, "complete");
           if (c) {
-            jsvObjectSetChild(pipe, JS_EVENT_PREFIX"complete", c);
-            jsvUnLock(c);
+            jsvObjectSetChildAndUnLock(pipe, JS_EVENT_PREFIX"complete", c);
           }
           c = jsvObjectGetChildIfExists(options, "end");
           if (c) callEnd = jsvGetBoolAndUnLock(c);

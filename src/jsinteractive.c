@@ -405,11 +405,20 @@ void jsiMoveCursorChar(JsVar *v, size_t fromCharacter, size_t toCharacter) {
 }
 
 /// If the input line was shown in the console, remove it
+/** The line the user sees. While a packet is being received, inputLine holds
+the packet's data and the user's line is kept in PK_IL (see jsiPacketStart) */
+static JsVar *jsiGetVisibleInputLine() {
+  if (IS_PACKET_TRANSFER(inputState))
+    return jsvObjectGetChildIfExists(execInfo.hiddenRoot, "PK_IL");
+  return jsvLockAgainSafe(inputLine);
+}
+
 void jsiConsoleRemoveInputLine() {
   if (!inputLineRemoved) {
     inputLineRemoved = true;
-    if (jsiEcho() && inputLine) { // intentionally not using jsiShowInputLine()
-      jsiMoveCursorChar(inputLine, inputCursorPos, 0); // move cursor to start of line
+    JsVar *line = jsiGetVisibleInputLine();
+    if (jsiEcho() && line) { // intentionally not using jsiShowInputLine()
+      jsiMoveCursorChar(line, inputCursorPos, 0); // move cursor to start of line
       jsiConsolePrintChar('\r'); // go propery to start of line - past '>'
       jsiConsoleEraseAfterCursor(); // delete all to right and down
 #ifdef USE_DEBUGGER
@@ -422,6 +431,7 @@ void jsiConsoleRemoveInputLine() {
       }
 #endif
     }
+    jsvUnLock(line);
   }
 }
 
@@ -437,8 +447,12 @@ void jsiConsoleReturnInputLine() {
       if (jsiPasswordProtected())
         jsiConsolePrint("password");
       jsiConsolePrintChar('>'); // show the prompt
-      jsiConsolePrintStringVarWithNewLineChar(inputLine, 0, ':');
-      jsiMoveCursorChar(inputLine, jsvGetStringLength(inputLine), inputCursorPos);
+      JsVar *line = jsiGetVisibleInputLine();
+      if (line) {
+        jsiConsolePrintStringVarWithNewLineChar(line, 0, ':');
+        jsiMoveCursorChar(line, jsvGetStringLength(line), inputCursorPos);
+      }
+      jsvUnLock(line);
     }
   }
 }
@@ -550,8 +564,8 @@ void jsiSoftInit(bool hasBeenReset) {
       JsVar *watch = jsvObjectIteratorGetValue(&it);
       JsVar *watchPin = jsvObjectGetChildIfExists(watch, "pin");
       bool highAcc = jsvObjectGetBoolChild(watch, "hispeed");
-      jshPinWatch(jshGetPinFromVar(watchPin), true, highAcc?JSPW_HIGH_SPEED:JSPW_NONE);
-      jsvUnLock2(watchPin, watch);
+      jshPinWatch(jshGetPinFromVarAndUnLock(watchPin), true, highAcc?JSPW_HIGH_SPEED:JSPW_NONE);
+      jsvUnLock(watch);
       jsvObjectIteratorNext(&it);
     }
     jsvObjectIteratorFree(&it);
@@ -811,8 +825,8 @@ void jsiSoftKill() {
     while (jsvObjectIteratorHasValue(&it)) {
       JsVar *watchPtr = jsvObjectIteratorGetValue(&it);
       JsVar *watchPin = jsvObjectGetChildIfExists(watchPtr, "pin");
-      jshPinWatch(jshGetPinFromVar(watchPin), false, JSPW_NONE);
-      jsvUnLock2(watchPin, watchPtr);
+      jshPinWatch(jshGetPinFromVarAndUnLock(watchPin), false, JSPW_NONE);
+      jsvUnLock(watchPtr);
       jsvObjectIteratorNext(&it);
     }
     jsvObjectIteratorFree(&it);
@@ -830,8 +844,7 @@ void jsiSoftKill() {
     jsvStringIteratorNew(&it, initCode, 0);
     jsiDumpHardwareInitialisation((vcbprintf_callback)&jsvStringIteratorPrintfCallback, &it, false/*human readable*/);
     jsvStringIteratorFree(&it);
-    jsvObjectSetChild(execInfo.hiddenRoot, JSI_INIT_CODE_NAME, initCode);
-    jsvUnLock(initCode);
+    jsvObjectSetChildAndUnLock(execInfo.hiddenRoot, JSI_INIT_CODE_NAME, initCode);
   }
   // If we're here we're loading, saving or resetting - board is no longer at power-on state
   jsiStatus &= ~JSIS_COMPLETELY_RESET; // loading code, remove this flag
@@ -941,7 +954,7 @@ void jsiSemiInit(bool autoLoad, JsfFileName *loadedFilename) {
           "\n"
           "Espruino is Open Source. Our work is supported\n"
           "only by sales of official boards and donations:\n"
-          "http://espruino.com/Donate\n"
+          "https://espruino.com/Donate\n"
 #endif
 #endif
         );
@@ -2381,7 +2394,7 @@ void jsiIdle() {
             JsVar *timeout = jsvObjectGetChildIfExists(watchPtr, "timeout");
             if (timeout) { // if we had a timeout, update the callback time
               JsSysTime timeoutTime = jsiLastIdleTime + (JsSysTime)jsvGetLongIntegerAndUnLock(jsvObjectGetChildIfExists(timeout, "time"));
-              jsvUnLock(jsvObjectSetChild(timeout, "time", jsvNewFromLongInteger((JsSysTime)(eventTime - jsiLastIdleTime) + debounce)));
+              jsvObjectSetChildAndUnLock(timeout, "time", jsvNewFromLongInteger((JsSysTime)(eventTime - jsiLastIdleTime) + debounce));
               jsvObjectSetBoolChild(timeout, "state", pinIsHigh);
               if (ignoreEvent || ((eventTime > timeoutTime) && (pinIsHigh!=oldWatchState))) {
                 // timeout should have fired, but we didn't get around to executing it!

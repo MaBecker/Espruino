@@ -41,7 +41,7 @@ typedef long long int64_t;
   "ifdef" : "ESP8266"
 }
 Class containing utility functions for the
-[ESP8266](http://www.espruino.com/EspruinoESP8266)
+[ESP8266](https://www.espruino.com/EspruinoESP8266)
 */
 
 // ESP8266.reboot
@@ -54,6 +54,10 @@ Class containing utility functions for the
   "generate" : "jswrap_ESP8266_reboot"
 }
 Perform a hardware reset/reboot of the esp8266.
+
+```
+require("ESP8266").reboot();
+```
 */
 void jswrap_ESP8266_reboot() {
   jshReboot();
@@ -83,6 +87,9 @@ function returns this information in an object with the following fields:
 * `excvaddr`: address being accessed
 * `depc`: (?)
 
+```
+print("Last reset:", require("ESP8266").getResetInfo().reason); // eg. "power on"
+```
 */
 JsVar *jswrap_ESP8266_getResetInfo() {
   struct rst_info* info = system_get_rst_info();
@@ -132,6 +139,12 @@ void jswrap_ESP8266_logDebug(bool enable) {
 }
 Set the debug logging mode. It can be disabled (which frees ~1.2KB of heap),
 enabled in-memory only, or in-memory and output to a UART.
+
+```
+var esp = require("ESP8266");
+esp.setLog(1); // log to memory only
+esp.printLog(); // print the log
+```
  */
 void jswrap_ESP8266_setLog(int mode) {
   os_printf("ESP8266 setLog, mode=%d\n", mode);
@@ -146,6 +159,10 @@ void jswrap_ESP8266_setLog(int mode) {
   "generate" : "jswrap_ESP8266_printLog"
 }
 Prints the contents of the debug log to the console.
+
+```
+require("ESP8266").printLog();
+```
  */
 void jswrap_ESP8266_printLog() {
   JsVar *line = esp8266_logGetLine();
@@ -166,6 +183,10 @@ void jswrap_ESP8266_printLog() {
   "returns"  : "String with one line from the log, up to 128 characters long"
 }
 Returns one line from the log or up to 128 characters.
+
+```
+var line = require("ESP8266").readLog();
+```
  */
 
 //===== ESP8266.dumpSocketInfo
@@ -224,13 +245,17 @@ Returns an object that contains details about the state of the ESP8266 with the
 following fields:
 
 * `sdkVersion` - Version of the SDK.
-* `cpuFrequency` - CPU operating frequency in Mhz.
+* `cpuFrequency` - CPU operating frequency in MHz.
 * `freeHeap` - Amount of free heap in bytes.
 * `maxCon` - Maximum number of concurrent connections.
 * `flashMap` - Configured flash size&map: '512KB:256/256' .. `'4MB:512/512'`
 * `flashKB` - Configured flash size in KB as integer
 * `flashChip` - Type of flash chip as string with manufacturer & chip, ex: `'0xEF 0x4016'`
 
+```
+var s = require("ESP8266").getState();
+print("Free heap", s.freeHeap, "bytes, CPU", s.cpuFrequency, "MHz");
+```
 */
 JsVar *jswrap_ESP8266_getState() {
   // Create a new variable and populate it with the properties of the ESP8266 that we
@@ -308,7 +333,11 @@ uint32_t crc32(uint8_t *buf, uint32_t len) {
  "params"   : [
    ["arrayOfData", "JsVar", "Array of data to CRC"]
  ]
-}*/
+}
+```
+require("ESP8266").crc32([1,2,3])
+```
+*/
 JsVar *jswrap_ESP8266_crc32(JsVar *jsData) {
   if (!jsvIsArray(jsData)) {
     jsExceptionHere(JSET_ERROR, "Data must be an array");
@@ -324,8 +353,8 @@ JsVar *jswrap_ESP8266_crc32(JsVar *jsData) {
 // Good article on timing requirements:
 // http://wp.josh.com/2014/05/13/ws2812-neo­pixels-are-not-so-finicky-once-you-get-t­o-know-them/
 // Summary:
-// zero: high typ 350ns, max 500ns; low typ 600ns, max 5us
-// one : high typ 700ns, min 500ns; low typ 600ns, max 5us
+// zero: high 350ns, max 500ns; low 600ns, max 5us
+// one : high 700ns, min 500ns; low 600ns, max 5us
 // latch: low min 6us
 
 /*JSON{
@@ -356,7 +385,7 @@ void jswrap_ESP8266_neopixelWrite(Pin pin, JsVar *jsArrayOfData) {
   "generate" : "jswrap_ESP8266_deepSleep",
   "params"   : [
     ["micros", "JsVar", "Number of microseconds to sleep."],
-    ["option", "JsVar", "posible values are 0, 1, 2 or 4"]
+    ["option", "JsVar", "possible values are 0, 1, 2 or 4"]
   ]
 }
 Put the ESP8266 into 'deep sleep' for the given number of microseconds, reducing
@@ -381,6 +410,9 @@ on. *All contents of RAM will be lost*. Connect GPIO 16 to RST to enable wakeup.
 **Special:** 0 microseconds cause sleep forever until external wakeup RST pull
 down occurs.
 
+```
+require("ESP8266").deepSleep(10000000, 2); // sleep for 10 seconds (GPIO16 must be connected to RST)
+```
 */
 void   jswrap_ESP8266_deepSleep(JsVar *jsMicros, JsVar *jsOption) {
   if (!jsvIsInt(jsMicros)) {

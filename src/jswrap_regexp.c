@@ -306,17 +306,23 @@ There's a GitHub issue [concerning RegExp features here](https://github.com/espr
   ]
 }
 Creates a RegExp object, for handling Regular Expressions
+
+```
+var re = new RegExp("h(.)llo", "i");
+re.test("HELLO") // returns true
+re.exec("Hello")[1] // returns "e"
+```
  */
 JsVar *jswrap_regexp_constructor(JsVar *str, JsVar *flags) {
   if (!jsvIsString(str)) {
-    jsExceptionHere(JSET_TYPEERROR, "Expecting String as first argument, got %t", str);
+    jsExceptionExpecting(JSET_TYPEERROR, "String as first argument", str);
     return 0;
   }
   JsVar *r = jspNewObject(0,"RegExp");
   jsvObjectSetChild(r, "source", str);
   if (!jsvIsUndefined(flags)) {
     if (!jsvIsString(flags))
-      jsExceptionHere(JSET_TYPEERROR, "Expecting String as first argument, got %t", str);
+      jsExceptionExpecting(JSET_TYPEERROR, "String as first argument", str);
     else
       jsvObjectSetChild(r, "flags", flags);
   }
@@ -455,6 +461,11 @@ JsVar *jswrap_regexp_exec(JsVar *parent, JsVar *arg) {
 }
 Test this regex on a string - returns `true` on a successful match, or `false`
 otherwise
+
+```
+/^\d+$/.test("123") // returns true
+/^\d+$/.test("12a") // returns false
+```
  */
 bool jswrap_regexp_test(JsVar *parent, JsVar *str) {
   JsVar *v = jswrap_regexp_exec(parent, str);

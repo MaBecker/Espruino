@@ -40,6 +40,11 @@ An Object that contains functions for writing to the interactive console
 }
 When Espruino is busy, set the pin specified here high. Set this to undefined to
 disable the feature.
+
+```
+setBusyIndicator(LED1); // LED1 lights while Espruino is busy executing code
+setBusyIndicator(); // turn it off again
+```
  */
 #ifndef SAVE_ON_FLASH
 void jswrap_interface_setBusyIndicator(JsVar *pinVar) {
@@ -65,7 +70,12 @@ void jswrap_interface_setBusyIndicator(JsVar *pinVar) {
 When Espruino is asleep, set the pin specified here low (when it's awake, set it
 high). Set this to undefined to disable the feature.
 
-Please see http://www.espruino.com/Power+Consumption for more details on this.
+Please see https://www.espruino.com/Power+Consumption for more details on this.
+
+```
+setSleepIndicator(LED2); // LED2 lights while Espruino is awake
+setDeepSleep(1); // allow Espruino to enter deep sleep
+```
  */
 #ifndef SAVE_ON_FLASH
 void jswrap_interface_setSleepIndicator(JsVar *pinVar) {
@@ -92,7 +102,14 @@ Set whether we can enter deep sleep mode, which reduces power consumption to
 around 100uA. This only works on STM32 Espruino Boards (nRF52 boards sleep
 automatically).
 
-Please see http://www.espruino.com/Power+Consumption for more details on this.
+Please see https://www.espruino.com/Power+Consumption for more details on this.
+
+```
+setInterval(function() {
+  digitalPulse(LED1, 1, 20); // flash the LED once a minute
+}, 60000);
+setDeepSleep(1); // and sleep in between, using very little power
+```
  */
 void jswrap_interface_setDeepSleep(bool sleep) {
   jsfSetFlag(JSF_DEEP_SLEEP, sleep);
@@ -112,11 +129,20 @@ new device
 
 Espruino keeps its current state in RAM (even if the function code is stored in
 Flash). When you type `dump()` it dumps the current state of code in RAM plus
-the hardware state, then if there's code saved in flash it writes "// Code saved
-with E.setBootCode" and dumps that too.
+the hardware state, then if there's code saved in flash it writes `// Code saved
+with E.setBootCode` (see `E.setBootCode`) and dumps that too.
 
 **Note:** 'Internal' functions are currently not handled correctly. You will
 need to recreate these in the `onInit` function.
+
+```
+var x = 5;
+function hello(a) { return "Hi "+a; }
+dump();
+// prints:
+// var x = 5;
+// function hello(a) {return "Hi "+a;}
+```
  */
 /*JSON{
   "type" : "function",
@@ -141,7 +167,7 @@ function() { ... your_code ... });`. This will then be automatically executed by
 Espruino every time it starts.
 
 **If you specify a filename in the argument then that file will be loaded from
-Storage after reset** in much the same way as calling `reset()` then
+`Storage` after reset** in much the same way as calling `reset()` then
 `eval(require("Storage").read(filename))`
  */
 void jswrap_interface_load(JsVar *storageName) {
@@ -240,6 +266,10 @@ Fill the console with the contents of the given function, so you can edit it.
 
 NOTE: This is a convenience function - it will not edit 'inner functions'. For
 that, you must edit the 'outer function' and re-execute it.
+
+```
+edit("myFunction"); // or edit(myFunction)
+```
  */
 void jswrap_interface_edit(JsVar *funcName) {
   JsVar *func = 0;
@@ -281,9 +311,8 @@ void jswrap_interface_edit(JsVar *funcName) {
           jsvAppendStringVarComplete(newLine, funcData);
           jsvAppendString(newLine, ");");
         }
-        jsvUnLock(funcData);
         jsiReplaceInputLine(newLine);
-        jsvUnLock(newLine);
+        jsvUnLock2(funcData, newLine);
       }
     } else {
       jsExceptionHere(JSET_ERROR, "Edit should be called with the name of a function");
@@ -306,6 +335,12 @@ void jswrap_interface_edit(JsVar *funcName) {
 Should Espruino echo what you type back to you? true = yes (Default), false =
 no. When echo is off, the result of executing a command is not returned.
 Instead, you must use 'print' to send output.
+
+```
+echo(0); // when talking to Espruino from another program, turn off echo
+print(analogRead(A0)); // so only print output is sent back
+echo(1); // turn echo back on afterwards
+```
  */
 void jswrap_interface_echo(bool echoOn) {
   if (echoOn)
@@ -321,6 +356,12 @@ void jswrap_interface_echo(bool echoOn) {
   "return" : ["float",""]
 }
 Return the current system time in Seconds (as a floating point number)
+
+```
+var t = getTime();
+// ... do something ...
+print("Took "+(getTime()-t)+" seconds");
+```
  */
 
 /*JSON{
@@ -366,6 +407,10 @@ void jswrap_interactive_setTime(JsVarFloat time) {
   "return" : ["JsVar","The board's serial number"]
 }
 Get the serial number of this board
+
+```
+getSerial() // e.g. returns "33ffd605-41573033-15720843"
+```
  */
 JsVar *jswrap_interface_getSerial() {
   char buf[8];

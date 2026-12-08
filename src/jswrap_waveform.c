@@ -40,6 +40,14 @@ want to input or output.
   "ifdef" : "BANGLEJS"
 }
 Event emitted when playback has finished
+
+```
+var w = new Waveform(128);
+w.on("finish", function(buf) {
+  print("Recorded", buf.length, "samples");
+});
+w.startInput(A0, 2000, {repeat:false}); // record 128 samples at 2kHz
+```
  */
 /*JSON{
   "type" : "event",
@@ -49,6 +57,14 @@ Event emitted when playback has finished
   "ifdef" : "BANGLEJS"
 }
 When in double-buffered mode, this event is emitted when the `Waveform` class swaps to playing a new buffer - so you should then fill this current buffer up with new data.
+
+```
+var w = new Waveform(128, {doubleBuffer:true});
+w.on("buffer", function(buf) {
+  print("Average", E.sum(buf)/buf.length); // a new buffer of samples is ready
+});
+w.startInput(A0, 2000, {repeat:true});
+```
  */
 
 static JsVar *jswrap_waveform_getBuffer(JsVar *waveform, int bufferNumber, bool *is16Bit) {
@@ -172,7 +188,7 @@ JsVar *jswrap_waveform_constructor(JsVar *_samples, JsVar *options) {
       return 0;
     } else if (bits==16) use16bit = true;
   } else if (!jsvIsUndefined(options)) {
-    jsExceptionHere(JSET_ERROR, "Expecting options to be undefined or an Object, not %t", options);
+    jsExceptionExpecting(JSET_TYPEERROR, "Object", options);
   }
 
   JsVarDataArrayBufferViewType bufferType = use16bit ? ARRAYBUFFERVIEW_UINT16 : ARRAYBUFFERVIEW_UINT8;
@@ -216,7 +232,7 @@ static void jswrap_waveform_start(JsVar *waveform, Pin pin, JsVarFloat freq, JsV
     repeat = jsvObjectGetBoolChild(options, "repeat");
     npin = jshGetPinFromVarAndUnLock(jsvObjectGetChildIfExists(options, "npin"));
   } else if (!jsvIsUndefined(options)) {
-    jsExceptionHere(JSET_ERROR, "Expecting options to be undefined or an Object, not %t", options);
+    jsExceptionExpecting(JSET_TYPEERROR, "Object", options);
   }
 
   bool is16Bit = false;
@@ -263,7 +279,7 @@ static void jswrap_waveform_start(JsVar *waveform, Pin pin, JsVarFloat freq, JsV
   ]
 }
 Will start outputting the waveform on the given pin - the pin must have
-previously been initialised with analogWrite. If not repeating, it'll emit a
+previously been initialised with `analogWrite`. If not repeating, it'll emit a
 `finish` event when it is done.
 
 ```
@@ -297,6 +313,14 @@ void jswrap_waveform_startOutput(JsVar *waveform, Pin pin, JsVarFloat freq, JsVa
 }
 Will start inputting the waveform on the given pin that supports analog. If not
 repeating, it'll emit a `finish` event when it is done.
+
+```
+var w = new Waveform(128);
+w.on("finish", function(buf) {
+  print(buf); // the samples
+});
+w.startInput(A0, 2000, {repeat:false}); // record 128 samples at 2kHz
+```
  */
 void jswrap_waveform_startInput(JsVar *waveform, Pin pin, JsVarFloat freq, JsVar *options) {
   // Setup analog, and also bail out on failure
@@ -313,6 +337,14 @@ void jswrap_waveform_startInput(JsVar *waveform, Pin pin, JsVarFloat freq, JsVar
   "generate" : "jswrap_waveform_stop"
 }
 Stop a waveform that is currently outputting
+
+```
+var w = new Waveform(128);
+for (var i=0;i<128;i++) w.buffer[i] = 128+Math.sin(i*Math.PI/64)*127;
+analogWrite(A0, 0.5, {freq:80000}); // PWM above human hearing
+w.startOutput(A0, 4000, {repeat:true});
+setTimeout(function() { w.stop(); }, 4000); // stop after 4 seconds
+```
  */
 void jswrap_waveform_stop(JsVar *waveform) {
   bool running = jsvObjectGetBoolChild(waveform, "running");
