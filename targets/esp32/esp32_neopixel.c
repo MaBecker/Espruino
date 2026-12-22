@@ -149,7 +149,7 @@ void neopixel_init(int gpioNum) {
   neopixel_gpio_num = (gpio_num_t)gpioNum;
 }
 
-void esp32_neopixelPinStateChanged(Pin pin) {
+HOT_FUNCTION void esp32_neopixelPinStateChanged(Pin pin) {
   if ((int)pin == neopixelConfiguredGPIO) neopixelConfiguredGPIO = -1;
 }
 

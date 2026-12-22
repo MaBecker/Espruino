@@ -324,7 +324,7 @@ void jshDelayMicroseconds(int microsec) {
  * This function is exposed indirectly through the exposed global function called
  * `pinMode()`.  For example, `pinMode(pin, "input")` will set the given pin to input.
  */
-void jshPinSetState(
+WARM_FUNCTION void jshPinSetState(
     Pin pin,                 //!< The pin to have its state changed.
     JshPinState state        //!< The new desired state of the pin.
   ) {
@@ -413,7 +413,7 @@ bool jshIsPinStateDefault(Pin pin, JshPinState state) {
 /**
  * Set the value of the corresponding pin.
  */
-void jshPinSetValue(
+HOT_FUNCTION void jshPinSetValue(
     Pin pin,   //!< The pin to have its value changed.
     bool value //!< The new value of the pin.
   ) {
@@ -907,7 +907,7 @@ JsVar *jshGetSystemClock() {
 /**
  * Convert an Espruino pin id to a native ESP32 pin id.
  */
-gpio_num_t pinToESP32Pin(Pin pin) {
+HOT_FUNCTION gpio_num_t pinToESP32Pin(Pin pin) {
   if (jshIsPinValid(pin))
     return GPIO_NUM_0 + pinInfo[pin].pin;
   jsError( "pinToESP32Pin: Invalid or undefined pin: %d", pin);

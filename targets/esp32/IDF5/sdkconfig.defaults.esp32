@@ -34,6 +34,10 @@ CONFIG_SPIRAM_CACHE_LIBENV_IN_IRAM=n
 CONFIG_SPIRAM_CACHE_LIBFILE_IN_IRAM=n
 CONFIG_SPIRAM_CACHE_LIBMISC_IN_IRAM=n
 
+# gpio_set_level/gpio_get_level in IRAM: the digitalWrite/digitalRead path then
+# does not depend on where the linker puts the GPIO driver in flash.
+CONFIG_GPIO_CTRL_FUNC_IN_IRAM=y
+
 # 80MHz flash and PSRAM (default is 40MHz). Code not in IRAM and JsVars in PSRAM are
 # accessed via the cache, so this makes a big difference to execution speed.
 CONFIG_ESPTOOLPY_FLASHFREQ_80M=y

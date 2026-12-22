@@ -33,7 +33,7 @@ BITFIELD_DECL(jshPinShouldStayWatched, JSH_PIN_COUNT);
 // ----------------------------------------------------------------------------
 
 
-bool jshIsPinValid(Pin pin) {
+HOT_FUNCTION bool jshIsPinValid(Pin pin) {
   // Note, PIN_UNDEFINED is always > JSH_PIN_COUNT
   return pin < JSH_PIN_COUNT && (pinInfo[pin].port&JSH_PORT_MASK) != JSH_PORT_NONE;
 }
@@ -207,7 +207,7 @@ Pin jshGetPinFromVarAndUnLock(JsVar *pinv) {
 
   // ----------------------------------------------------------------------------
 
-bool jshGetPinStateIsManual(Pin pin) {
+HOT_FUNCTION bool jshGetPinStateIsManual(Pin pin) {
   return BITFIELD_GET(jshPinStateIsManual, pin);
 }
 
@@ -255,7 +255,7 @@ bool jshPinInput(
 /**
  * Set the value of a pin.
  */
-void jshPinOutput(
+HOT_FUNCTION void jshPinOutput(
     Pin pin,   //!< The pin to set.
     bool value //!< The new value to set on the pin.
   ) {
