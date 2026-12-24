@@ -873,7 +873,7 @@ void graphicsFillPoly(JsGraphics *gfx, int points, short *vertices) {
           int l = v[j].y - v[i].y;
           if (l) { // don't do horiz lines - rely on the ends of the lines that join onto them
             cross[crosscnt] = (short)(v[i].x + ((y - v[i].y) * (v[j].x-v[i].x)) / l);
-            slopes[crosscnt] = (l>1)?1:0;
+            slopes[crosscnt] = (l>0)?1:0;
             crosscnt++;
           }
         }
